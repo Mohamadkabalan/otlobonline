@@ -1,0 +1,8 @@
+# Local configuration and secrets
+.env
+
+# Logs and dumps
+error_log
+*.log
+*.sql
+!database/schema.sql

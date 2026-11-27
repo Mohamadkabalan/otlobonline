@@ -44,7 +44,7 @@ $categoryID=$_GET['cat'];
     <script>
         // Initialize Firebase
         var config = {
-            apiKey: "__REMOVED_GOOGLE_MAPS_API_KEY__",
+            apiKey: "<?php require_once __DIR__ . '/../env.php'; echo htmlspecialchars(env_value('FIREBASE_API_KEY', ''), ENT_QUOTES); ?>",
             authDomain: "beeko-c3cac.firebaseapp.com",
             databaseURL: "https://beeko-c3cac.firebaseio.com",
             projectId: "beeko-c3cac",

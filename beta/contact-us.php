@@ -197,7 +197,7 @@
 		<!-- wow js -->
         <script src="js/wow.min.js"></script>
         <!-- Google Map js -->
-		<script src="https://maps.googleapis.com/maps/api/js?key=__REMOVED_GOOGLE_MAPS_API_KEY__"></script>
+		<script src="https://maps.googleapis.com/maps/api/js?key=<?php require_once __DIR__ . '/env.php'; echo urlencode(env_value('GOOGLE_MAPS_API_KEY', '')); ?>"></script>
 		<script>
 			function initialize() {
 			  var mapOptions = {
