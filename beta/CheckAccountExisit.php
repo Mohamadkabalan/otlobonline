@@ -1,22 +1,10 @@
 <?php
-include('admin/config.php');
+// Used by the sign-up form to warn when an email is already registered.
+require_once __DIR__ . '/app.php';
+require_post();
 
-$username=mysqli_escape_string($con,trim($_POST["username"]));
-
-
-$stmt = $con->prepare("SELECT * FROM clients WHERE email = ?");
-$stmt->bind_param("s",$username);
-$stmt->execute();
-$result = $stmt->get_result();
-$count=$result->num_rows;
-
-
-
-if($count  > 0){
-    $response['status']=true;
-}else{
-    $response['status']=false;
+if (!rate_limit('email-check:' . client_ip(), 30, 300)) {
+    json_status(false, ['error' => 'Too many requests'], 429);
 }
-$stmt->close();
-
-echo json_encode(array("response"=>$response));
+$email = mb_strtolower(input_str($_POST, 'username', 255));
+json_status(db_one('SELECT id FROM clients WHERE LOWER(email) = ?', [$email]) !== null);

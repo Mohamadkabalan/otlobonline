@@ -39,9 +39,9 @@ $(document).ready(function () {
 
                 var values = data.response;
                 for (i = 0; i < values.length; i++) {
-                    var brandID = values[i]['brandID'];
-                    var brandName = values[i]['brandName'];
-                    var brandImage = values[i]['brandImage'];
+                    var brandID = escapeHtml(values[i]['brandID']);
+                    var brandName = escapeHtml(values[i]['brandName']);
+                    var brandImage = escapeHtml(values[i]['brandImage']);
 
 
                     $('#dataContent').append('<div class="row">' +

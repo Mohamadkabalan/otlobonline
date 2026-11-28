@@ -1,5 +1,6 @@
 -- Database schema for Otlob Online (structure only, no data).
--- Import into an empty MySQL/MariaDB database, then create an admin user.
+-- Import into an empty MySQL 5.7+/MariaDB 10.3+ database, then create an admin
+-- user with: php scripts/create-admin.php <email> <first name> <last name>
 
 -- phpMyAdmin SQL Dump
 -- version 4.7.4
@@ -33,7 +34,7 @@ CREATE TABLE `banners` (
   `Image` text,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -48,7 +49,7 @@ CREATE TABLE `brands` (
   `id` int(11) NOT NULL,
   `brand` text NOT NULL,
   `image` text NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -63,7 +64,7 @@ CREATE TABLE `categories` (
   `id` int(11) NOT NULL,
   `name` text NOT NULL,
   `image` text NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -78,12 +79,12 @@ CREATE TABLE `clients` (
   `id` int(11) NOT NULL,
   `first_name` text,
   `last_name` text,
-  `email` text,
+  `email` varchar(191) DEFAULT NULL,
   `phone` text,
   `address` text,
   `password` text,
   `image` text
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -97,7 +98,7 @@ CREATE TABLE `clients` (
 CREATE TABLE `colors` (
   `id` int(11) NOT NULL,
   `color` text NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -114,7 +115,7 @@ CREATE TABLE `commentsonitems` (
   `date` text NOT NULL,
   `item_ID` int(11) NOT NULL,
   `user_ID` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -131,7 +132,7 @@ CREATE TABLE `commentsonmaintenance` (
   `date` text NOT NULL,
   `maintenance_ID` int(11) NOT NULL,
   `user_ID` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -148,7 +149,7 @@ CREATE TABLE `commentsonposts` (
   `date` text NOT NULL,
   `user_ID` int(11) NOT NULL,
   `post_ID` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -164,7 +165,7 @@ CREATE TABLE `itemdetails` (
   `size` text,
   `color` text,
   `itemID` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -180,7 +181,7 @@ CREATE TABLE `itemimages` (
   `link` text NOT NULL,
   `itemID` int(11) NOT NULL,
   `main` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -204,7 +205,7 @@ CREATE TABLE `items` (
   `NewArrivalStopDate` date NOT NULL,
   `discountStopDate` date NOT NULL,
   `brandID` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -219,7 +220,7 @@ CREATE TABLE `itemscolor` (
   `id` int(11) NOT NULL,
   `color` text NOT NULL,
   `itemID` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -235,7 +236,7 @@ CREATE TABLE `item_reviews` (
   `user_ID` int(11) NOT NULL,
   `item_ID` int(11) NOT NULL,
   `rank` double NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -258,7 +259,7 @@ CREATE TABLE `maintenance` (
   `user_ID` int(11) NOT NULL,
   `status` int(11) NOT NULL,
   `review` double NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -276,7 +277,7 @@ CREATE TABLE `offers` (
   `status` int(11) NOT NULL,
   `item_ID` int(11) NOT NULL,
   `price` double NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -290,11 +291,11 @@ CREATE TABLE `offers` (
 CREATE TABLE `orders` (
   `ID` int(11) NOT NULL,
   `OrderDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `DeliveryDate` datetime NOT NULL,
+  `DeliveryDate` datetime DEFAULT NULL,
   `status` varchar(20) NOT NULL,
   `ClientID` int(11) NOT NULL,
-  `totalPrice` double NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+  `totalPrice` double NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -311,8 +312,8 @@ CREATE TABLE `order_item` (
   `item_ID` int(11) NOT NULL,
   `quantity` int(11) NOT NULL,
   `color` text NOT NULL,
-  `size` text NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+  `size` varchar(50) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -328,7 +329,7 @@ CREATE TABLE `posts` (
   `text` text NOT NULL,
   `date_created` text NOT NULL,
   `user_ID` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -342,7 +343,7 @@ CREATE TABLE `posts` (
 CREATE TABLE `roles` (
   `ID` int(11) NOT NULL,
   `Name` text NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -353,8 +354,8 @@ CREATE TABLE `roles` (
 CREATE TABLE `subcategories` (
   `id` int(11) NOT NULL,
   `name` text NOT NULL,
-  `category_ID` text NOT NULL
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+  `category_ID` int(11) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
@@ -369,16 +370,29 @@ CREATE TABLE `users` (
   `ID` int(11) NOT NULL,
   `first_name` text,
   `last_name` text,
-  `email` text,
+  `email` varchar(191) DEFAULT NULL,
   `phone` text,
   `address` text,
   `role` int(11) DEFAULT NULL,
   `password` text,
   `image` text
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 --
+
+--
+-- Table structure for table `rate_limits` (login, sign-up and contact form throttling)
+--
+
+CREATE TABLE `rate_limits` (
+  `bucket` char(64) NOT NULL,
+  `hits` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `window_start` int(10) UNSIGNED NOT NULL,
+  PRIMARY KEY (`bucket`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- --------------------------------------------------------
 
 --
 -- Indexes for dumped tables
@@ -406,7 +420,8 @@ ALTER TABLE `categories`
 -- Indexes for table `clients`
 --
 ALTER TABLE `clients`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `clients_email_unique` (`email`);
 
 --
 -- Indexes for table `colors`
@@ -442,19 +457,23 @@ ALTER TABLE `itemdetails`
 -- Indexes for table `itemimages`
 --
 ALTER TABLE `itemimages`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `itemimages_item` (`itemID`, `main`);
 
 --
 -- Indexes for table `items`
 --
 ALTER TABLE `items`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `items_category` (`category_ID`, `subCategory_ID`),
+  ADD KEY `items_brand` (`brandID`);
 
 --
 -- Indexes for table `itemscolor`
 --
 ALTER TABLE `itemscolor`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `itemscolor_item` (`itemID`);
 
 --
 -- Indexes for table `item_reviews`
@@ -478,13 +497,15 @@ ALTER TABLE `offers`
 -- Indexes for table `orders`
 --
 ALTER TABLE `orders`
-  ADD PRIMARY KEY (`ID`);
+  ADD PRIMARY KEY (`ID`),
+  ADD KEY `orders_client_status` (`ClientID`, `status`);
 
 --
 -- Indexes for table `order_item`
 --
 ALTER TABLE `order_item`
-  ADD PRIMARY KEY (`orderItemID`);
+  ADD PRIMARY KEY (`orderItemID`),
+  ADD KEY `order_item_order` (`order_ID`);
 
 --
 -- Indexes for table `posts`
@@ -502,13 +523,15 @@ ALTER TABLE `roles`
 -- Indexes for table `subcategories`
 --
 ALTER TABLE `subcategories`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `subcategories_category` (`category_ID`);
 
 --
 -- Indexes for table `users`
 --
 ALTER TABLE `users`
-  ADD PRIMARY KEY (`ID`);
+  ADD PRIMARY KEY (`ID`),
+  ADD UNIQUE KEY `users_email_unique` (`email`);
 
 --
 -- AUTO_INCREMENT for dumped tables

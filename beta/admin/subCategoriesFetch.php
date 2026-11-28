@@ -1,11 +1,12 @@
 <?php
-include("config.php");
-$CatID=mysqli_escape_string($con,trim($_POST['CatID']));
-$result = $con->query("SELECT * FROM subcategories where category_ID='$CatID'  order by `name` asc");
-$i=0;
-while($row = $result->fetch_array()) {
-    $response[$i]['subCatID']=$row['id'];
-    $response[$i]['subCatName']=$row['name'];
-    $i+=1; }
-echo json_encode(array("response"=>$response));
-?>
+require_once __DIR__ . '/auth.php';
+require_admin_api();
+
+$catID = input_int($_REQUEST, 'CatID', 1);
+$response = [];
+if ($catID !== null) {
+    foreach (db_all('SELECT id, name FROM subcategories WHERE category_ID = ? ORDER BY name ASC', [$catID]) as $row) {
+        $response[] = ['subCatID' => $row['id'], 'subCatName' => $row['name']];
+    }
+}
+json_response(['response' => $response]);

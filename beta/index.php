@@ -1,4 +1,4 @@
-<?php session_start(); ?>
+<?php require_once __DIR__ . '/app.php'; ?>
 <!doctype html>
 <html class="no-js" lang="en">
     <head>
@@ -76,7 +76,7 @@
                 <!--End-pagination-area-->
 
             </div>
-            <input type="hidden" id="clientID" value="<?php if(!empty($_SESSION['userID'])){ echo $_SESSION['userID'];}?>" />
+            <input type="hidden" id="clientID" value="<?= (int) (current_client_id() ?? 0) ?>" />
             <div class="banner-area padding-t banner-dis1">
                 <div class="container">
                     <div class="row">
@@ -116,53 +116,37 @@
                               <!-- Nav tabs -->
                                 <ul class="nav nav-tabs" role="tablist">
 <?php
-                                    $result = $con->query("SELECT * FROM `categories` order by name asc");
-                                    $j=1;
-                                    while($row = $result->fetch_array()){
-                                    $catID=$row['id'];
-                                    $catName=$row['name'];
-
-                                    ?>
-                                        <li role="presentation" class="<?php if($j==1){ echo 'active'; }  ?>"><a href="#<?php echo $catName; ?>" aria-controls="home" role="tab" data-toggle="tab"><?php echo $catName; ?></a></li>
-
-                                    <?php        $j+=1;  }
-                                    ?>
+                                    $homeCategories = db_all('SELECT id, name FROM categories ORDER BY name ASC');
+                                    $itemColors = item_colors_map();
+                                    foreach ($homeCategories as $j => $homeCategory) { ?>
+                                        <li role="presentation" class="<?= $j === 0 ? 'active' : '' ?>"><a href="#category-<?= (int) $homeCategory['id'] ?>" aria-controls="category-<?= (int) $homeCategory['id'] ?>" role="tab" data-toggle="tab"><?= e($homeCategory['name']) ?></a></li>
+                                    <?php } ?>
                               
                                 </ul>
                                 <!-- Tab panes -->
                                 <div class="tab-content">
                                     <!--start-home-section-->
 <?php
-                                    $result = $con->query("SELECT * FROM `categories` order by name asc");
-                                    $counter=1;
-                                    while($row = $result->fetch_array()){
-                                    $catID=$row['id'];
-                                    $catName=$row['name'];
-
+                                    foreach ($homeCategories as $counter => $homeCategory) {
+                                    $catID = (int) $homeCategory['id'];
                                     ?>
-                                        <div role="tabpanel" class="tab-pane <?php if($counter==1){ echo 'active';} ?>" id="<?php echo $catName; ?>">
+                                        <div role="tabpanel" class="tab-pane <?= $counter === 0 ? 'active' : '' ?>" id="category-<?= $catID ?>">
                                             <div class="row">
                                                 <div class="featured-carousel indicator">
-                                              <?php      $result1 = $con->query("SELECT items.id,items.name,items.price,items.discount,items.text,itemimages.link FROM `items` inner join `itemimages` on items.id = itemimages.itemID
- where category_ID='$catID' and main=1 order by name asc");
+                                              <?php      $result1 = db_query("SELECT items.id, items.name, items.price, items.discount, items.text, items.discountStopDate, itemimages.link FROM `items` inner join `itemimages` on items.id = itemimages.itemID
+ where category_ID = ? and main=1 order by name asc", [$catID]);
 
                                                     while($row1 = $result1->fetch_array()){
-                                                        $itemID=$row1['id'];
-                                                        $itemName=$row1['name'];
-                                                        $originItemPrice = $row1['price'];
-                                                        $NewItemPrice =$row1['price']- ($row1['price'] * $row1['discount']) / 100 ;
-
-                                                        $itemDiscount=$row1['discount'];
-                                                        $itemDesc=$row1['text'];
-                                                        $itemImage=$row1['link'];
-                                                        $query2="Select * from itemscolor where itemID=".$itemID;
-                                                        $result2 = $con->query($query2);
-                                                        $colors="";
-                                                        $itemsArray=array();
-                                                        while($row2 = $result2->fetch_array()) {
-                                                            array_push($itemsArray,$row2['color']);
-                                                        }
-                                                        $colors=implode(",",$itemsArray);
+                                                        $card = product_card($row1, $itemColors);
+                                                        $itemID = $card['itemID'];
+                                                        $itemName = $card['itemName'];
+                                                        $originItemPrice = $card['originItemPrice'];
+                                                        $NewItemPrice = $card['NewItemPrice'];
+                                                        $itemDiscount = $card['itemDiscount'];
+                                                        $itemDesc = $card['itemDesc'];
+                                                        $itemImage = $card['itemImage'];
+                                                        $discountStopDate = $card['discountStopDate'];
+                                                        $colors = $card['colors'];
 
                                                     ?>
                                                     <!-- Start-single-product -->
@@ -173,7 +157,7 @@
                                                             <div class="new">new</div>-->
                                                             <!--<div class="sale-border"></div>-->
                                                             <div class="product-img-wrap">
-                                                                <a class="product-img" href="single-product.php?item=<?=$itemID;?>"> <img src="admin/<?php echo $itemImage; ?>" alt="product-image" /></a>
+                                                                <a class="product-img" href="single-product.php?item=<?=$itemID;?>"> <img src="admin/<?php echo $itemImage; ?>" alt="<?= $itemName ?>" /></a>
                                                                 <div class="add-to-link">
                                                                   <!--  <a href="#">
                                                                         <div><i class="fa fa-heart"></i><span>Add to Wishlist</span></div>
@@ -222,8 +206,7 @@
                                         </div>
 
 
-                                        <?php        $counter+=1;  }
-                                    ?>
+                                        <?php } ?>
                                     <!--end-home-section-->
 
                                     <!--Start-latest-products-wrap-->
@@ -238,26 +221,20 @@
                                                 <div class="featured-carousel indicator">
                                                     <?php
                                                     $currentDate=Date("Y-m-d");
-                                                    $result1 = $con->query("SELECT items.id,items.name,items.price,items.discount,items.text,items.NewArrival,items.NewArrivalStopDate,itemimages.link FROM `items` inner join `itemimages` on items.id = itemimages.itemID
-                            where  main=1 and items.NewArrival=1 and items.NewArrivalStopDate > '$currentDate'  order by name asc");
+                                                    $result1 = db_query("SELECT items.id, items.name, items.price, items.discount, items.text, items.discountStopDate, itemimages.link FROM `items` inner join `itemimages` on items.id = itemimages.itemID
+                            where main=1 and items.NewArrival=1 and items.NewArrivalStopDate > ? order by name asc", [$currentDate]);
 
                                                     while($row1 = $result1->fetch_array()) {
-                                                        $itemID = $row1['id'];
-                                                        $itemName = $row1['name'];
-
-                                                        $originItemPrice = $row1['price'];
-                                                        $NewItemPrice =$row1['price'] - ($row1['price'] * $row1['discount']) / 100 ;
-                                                        $itemDiscount = $row1['discount'];
-                                                        $itemDesc = $row1['text'];
-                                                        $itemImage = $row1['link'];
-                                                        $query2="Select * from itemscolor where itemID=".$itemID;
-                                                        $result2 = $con->query($query2);
-                                                        $colors="";
-                                                        $itemsArray=array();
-                                                        while($row2 = $result2->fetch_array()) {
-                                                            array_push($itemsArray,$row2['color']);
-                                                        }
-                                                        $colors=implode(",",$itemsArray);
+                                                        $card = product_card($row1, $itemColors);
+                                                        $itemID = $card['itemID'];
+                                                        $itemName = $card['itemName'];
+                                                        $originItemPrice = $card['originItemPrice'];
+                                                        $NewItemPrice = $card['NewItemPrice'];
+                                                        $itemDiscount = $card['itemDiscount'];
+                                                        $itemDesc = $card['itemDesc'];
+                                                        $itemImage = $card['itemImage'];
+                                                        $discountStopDate = $card['discountStopDate'];
+                                                        $colors = $card['colors'];
                                                         ?>
                                                         <!-- Start-single-product -->
                                                         <div class="col-lg-3 col-md-3 col-sm-3 col-xs-12">
@@ -265,7 +242,7 @@
                                                                 <div class="sale"></div>
                                                                 <div class="sale-border"></div>
                                                                 <div class="product-img-wrap">
-                                                                    <a class="product-img" href="single-product.php?item=<?=$itemID;?>"> <img src="admin/<?php echo $itemImage; ?>" alt="product-image" /></a>
+                                                                    <a class="product-img" href="single-product.php?item=<?=$itemID;?>"> <img src="admin/<?php echo $itemImage; ?>" alt="<?= $itemName ?>" /></a>
                                                                     <div class="add-to-link">
 <!--                                                                        <a href="#">
                                                                             <div><i class="fa fa-heart"></i><span>Add to Wishlist</span></div>
@@ -281,7 +258,7 @@
                                                                 </div>
                                                                 <div class="product-info text-center">
                                                                     <div class="product-content">
-                                                                        <a href="#"><h3 class="pro-name"><?php echo $itemName; ?></a>
+                                                                        <a href="#"><h3 class="pro-name"><?php echo $itemName; ?></h3></a>
                                                                         <div class="pro-rating">
                                                                             <ul>
                                                                                 <li><i class="fa fa-star"></i></li>
@@ -324,26 +301,20 @@
                                                     <?php
                                                     $currentDate=Date("Y-m-d");
 
-                                                    $result1 = $con->query("SELECT items.id,items.name,items.price,items.discount,items.text,items.discountStopDate,itemimages.link FROM `items` inner join `itemimages` on items.id = itemimages.itemID
-                            where  main=1 and items.discount > 0 and items.discountStopDate > '$currentDate'  order by name asc");
+                                                    $result1 = db_query("SELECT items.id, items.name, items.price, items.discount, items.text, items.discountStopDate, itemimages.link FROM `items` inner join `itemimages` on items.id = itemimages.itemID
+                            where main=1 and items.discount > 0 and items.discountStopDate >= ? order by name asc", [$currentDate]);
 
                                                     while($row1 = $result1->fetch_array()) {
-                                                        $itemID = $row1['id'];
-                                                        $itemName = $row1['name'];
-                                                        $originItemPrice = $row1['price'];
-                                                        $NewItemPrice =$row1['price'] - ($row1['price'] * $row1['discount']) / 100 ;
-                                                        $itemDiscount = $row1['discount'];
-                                                        $itemDesc = $row1['text'];
-                                                        $itemImage = $row1['link'];
-                                                        $discountStopDate=$row1['discountStopDate'];
-                                                        $query2="Select * from itemscolor where itemID=".$itemID;
-                                                        $result2 = $con->query($query2);
-                                                        $colors="";
-                                                        $itemsArray=array();
-                                                        while($row2 = $result2->fetch_array()) {
-                                                            array_push($itemsArray,$row2['color']);
-                                                         }
-                                                         $colors=implode(",",$itemsArray);
+                                                        $card = product_card($row1, $itemColors);
+                                                        $itemID = $card['itemID'];
+                                                        $itemName = $card['itemName'];
+                                                        $originItemPrice = $card['originItemPrice'];
+                                                        $NewItemPrice = $card['NewItemPrice'];
+                                                        $itemDiscount = $card['itemDiscount'];
+                                                        $itemDesc = $card['itemDesc'];
+                                                        $itemImage = $card['itemImage'];
+                                                        $discountStopDate = $card['discountStopDate'];
+                                                        $colors = $card['colors'];
                                                         ?>
                                                         <!-- Start-single-product -->
                                                         <div class="col-lg-3 col-md-3 col-sm-3 col-xs-12">
@@ -351,7 +322,7 @@
                                                                 <div class="sale">Sale</div>
                                                                 <div class="sale-border"></div>
                                                                 <div class="product-img-wrap">
-                                                                    <a class="product-img" href="single-product.php?item=<?=$itemID;?>"> <img src="admin/<?php echo $itemImage; ?>" alt="product-image" /></a>
+                                                                    <a class="product-img" href="single-product.php?item=<?=$itemID;?>"> <img src="admin/<?php echo $itemImage; ?>" alt="<?= $itemName ?>" /></a>
                                                                     <div class="add-to-link">
                                                                        <!-- <a href="#">
                                                                             <div><i class="fa fa-heart"></i><span>Add to Wishlist</span></div>
@@ -369,7 +340,7 @@
                                                                 </div>
                                                                 <div class="product-info text-center">
                                                                     <div class="product-content">
-                                                                        <a href="#"><h3 class="pro-name"><?php echo $itemName; ?></a>
+                                                                        <a href="#"><h3 class="pro-name"><?php echo $itemName; ?></h3></a>
                                                                         <div class="pro-rating">
                                                                             <ul>
                                                                                 <li><i class="fa fa-star"></i></li>
@@ -473,505 +444,6 @@
             </div>
             <!--End-business-policy-wrap-->
 
-            <!--Start-variety-products-wrap-->
-            <div class="variety-products-wrap padding-t hidden">
-                <div class="container">
-                    <div class="row">
-                        <!--start-best-seller-product-->
-                        <div class="col-lg-4 col-md-4 col-sm-12 col-xs-12">
-                            <div class="best-heading">
-                                <div class="section-heading best-h">
-                                    <h3><span class="h-color">Best</span> Seller</h3>
-                                </div>
-                            </div>
-                            <div class="best-carousel">
-                                <!--start-double-best-product-->
-                                <div class="best-double-product">
-                                    <!-- Start-single-product -->
-                                    <div class="single-product margin-b">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/3.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$140.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                    <!-- Start-single-product -->
-                                    <div class="single-product">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/1.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$140.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                </div>
-                                <!--end-double-best-product-->
-                                <!--start-double-best-product-->
-                                <div class="best-double-product">
-                                    <!-- Start-single-product -->
-                                    <div class="single-product margin-b">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/2.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$140.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                    <!-- Start-single-product -->
-                                    <div class="single-product">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/6.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$140.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                </div>
-                                <!--end-double-best-product-->
-                            </div>
-                        </div>
-                        <!--end-best-seller-product-->
-                        <!--start-Top-rated-product-->
-                        <div class="col-lg-4 col-md-4 col-sm-12 col-xs-12 top-rated">
-                            <div class="best-heading">
-                                <div class="section-heading best-h">
-                                    <h3><span class="h-color">Top</span> Rated</h3>
-                                </div>
-                            </div>
-                            <div class="best-carousel">
-                                <!--start-double-best-product-->
-                                <div class="best-double-product">
-                                    <!-- Start-single-product -->
-                                    <div class="single-product margin-b">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/4.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$140.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                    <!-- Start-single-product -->
-                                    <div class="single-product">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/5.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$140.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                </div>
-                                <!--end-double-best-product-->
-                                <!--start-double-best-product-->
-                                <div class="best-double-product">
-                                    <!-- Start-single-product -->
-                                    <div class="single-product margin-b">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/6.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$140.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                    <!-- Start-single-product -->
-                                    <div class="single-product">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/10.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$140.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                </div>
-                                <!--end-double-best-product-->
-                            </div>
-                        </div>
-                        <!--end-Top-rated-product-->
-                        <!--start-best-offer-product-->
-                        <div class="col-lg-4 col-md-4 col-sm-12 col-xs-12 best-off">
-                            <div class="best-heading">
-                                <div class="section-heading best-h">
-                                    <h3><span class="h-color">Best</span> Offer</h3>
-                                </div>
-                            </div>
-                            <div class="best-carousel">
-                                <!--start-double-best-product-->
-                                <div class="best-double-product">
-                                    <!-- Start-single-product -->
-                                    <div class="single-product margin-b">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/10.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$140.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                    <!-- Start-single-product -->
-                                    <div class="single-product">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/9.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$141.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                    <!-- Start-single-product -->
-                                    <div class="single-product">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/9.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$142.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                    <!-- Start-single-product -->
-                                    <div class="single-product">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/9.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$143.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                </div>
-                                <!--end-double-best-product-->
-                                <!--start-double-best-product-->
-                                <div class="best-double-product">
-                                    <!-- Start-single-product -->
-                                    <div class="single-product margin-b">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/8.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$150.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                    <!-- Start-single-product -->
-                                    <div class="single-product">
-                                        <div class="product-img-wrap best-s-w">
-                                            <a class="product-img" href="#"> <img src="images/product/7.jpg" alt="product-image" /></a>
-                                        </div>
-                                        <div class="product-info best-s text-center">
-                                            <div class="product-content">
-                                                <a href="#"><h3 class="pro-name">Sample Product</h3></a>
-                                                <div class="pro-rating">
-                                                    <ul>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star"></i></li>
-                                                        <li class="r-grey"><i class="fa fa-star-half-o"></i></li>
-                                                    </ul>
-                                                </div>
-                                                <div class="pro-price">
-                                                    <span class="price-text">Price:</span>
-                                                    <span class="normal-price">$151.00</span>
-                                                    <span class="old-price"><del>$170.00</del></span>
-                                                </div>
-                                                <div class="add-to-cartbest">
-                                                    <a href="#" title="add to cart">
-                                                        <div><span>Add to cart</span></div>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <!-- End-single-product -->
-                                </div>
-                                <!--end-double-best-product-->
-                            </div>
-                        </div>
-                        <!--end-best-offer-product-->
-                    </div>
-                </div>
-            </div>
-            <!--End-variety-products-wrap-->
             <!--Start-newsletter-wrap-->
            <!-- <div class="news-letter-wrap">
                 <div class="container">

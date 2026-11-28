@@ -1,15 +1,12 @@
 <?php
-include("config.php");
+require_once __DIR__ . '/auth.php';
+require_admin_api(true);
 
-$path=mysqli_escape_string($con,trim($_POST['path']));
-$Description=mysqli_escape_string($con,trim($_POST['Description']));
-$title=mysqli_escape_string($con,trim($_POST['title']));
-$sourcePath = $_FILES['file']['tmp_name'];       // Storing source path of the file in a variable
-$targetPath = $path.date("Y-m-d-H-i-s").$_FILES['file']['name']; // Target path where file is to be stored
-
-if(move_uploaded_file($sourcePath,$targetPath)) {    // Moving Uploaded file
-echo "INSERT INTO banners( `Title`, `Description`, `Image`) VALUES ('$title','$Description','$targetPath')";
-    $result = $con->query("INSERT INTO banners( `Title`, `Description`, `Image`) VALUES ('$title','$Description','$targetPath')");
+$title = input_str($_POST, 'title', 255);
+$description = input_str($_POST, 'Description', 2000);
+$image = store_uploaded_image('file', 'slider');
+if ($image === null) {
+    json_status(false, ['error' => 'Please upload a JPEG, PNG, GIF or WebP image up to 5 MB'], 422);
 }
-
-?>
+db_query('INSERT INTO banners (Title, Description, Image) VALUES (?, ?, ?)', [$title, $description, $image]);
+json_status(true);

@@ -1,14 +1,11 @@
 <?php
-include("config.php");
-$SubCategoryName=mysqli_escape_string($con,trim($_POST['SubCategoryName']));
-$catID=mysqli_escape_string($con,trim($_POST['catID']));
-    $result = $con->query("insert into subcategories( `name`, `category_ID`) VALUES ('".$SubCategoryName."','".$catID."')");
-$count=$con->affected_rows;
-if($con > 0){
-    $response['status']=true;
-}else{
-    $response['status']=false;
-}
-echo json_encode(array("response"=>$response));
+require_once __DIR__ . '/auth.php';
+require_admin_api(true);
 
-?>
+$name = input_str($_POST, 'SubCategoryName', 255);
+$catID = input_int($_POST, 'catID', 1);
+if ($name === '' || $catID === null) {
+    json_status(false, ['error' => 'Name and category are required'], 422);
+}
+db_query('INSERT INTO subcategories (name, category_ID) VALUES (?, ?)', [$name, $catID]);
+json_status(db_affected_rows() > 0);

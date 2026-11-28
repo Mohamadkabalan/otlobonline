@@ -21,8 +21,8 @@ var CatID=$(".categorydropDown").val();
 
                 var values = data.response;
                 for (i = 0; i < values.length; i++) {
-                    var subCatID = values[i]['subCatID'];
-                    var subCatName = values[i]['subCatName'];
+                    var subCatID = escapeHtml(values[i]['subCatID']);
+                    var subCatName = escapeHtml(values[i]['subCatName']);
 
 
 

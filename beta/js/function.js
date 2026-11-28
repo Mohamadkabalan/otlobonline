@@ -21,19 +21,19 @@ $(document).ready(function () {
                 var values = data.response;
                 $(".sliderDiv").addClass("hidden");
                 for (i = 0; i < values.length; i++) {
-                    var ItemID =values[i]['itemID'];
-                    var ItemName =values[i]['ItemName'];
+                    var ItemID =escapeHtml(values[i]['itemID']);
+                    var ItemName =escapeHtml(values[i]['ItemName']);
 
-                    var originItemPrice=values[i]['originItemPrice'];
-                    var newItemPrice=values[i]['NewItemPrice'];
-                    var ItemDiscount =values[i]['ItemDiscount'];
-                    var ItemDesc =values[i]['ItemDesc'];
-                    var OutOfStock=values[i]['OutOfStock'];
-                    var ItemImage =values[i]['ItemImage'];
+                    var originItemPrice=escapeHtml(values[i]['originItemPrice']);
+                    var newItemPrice=escapeHtml(values[i]['NewItemPrice']);
+                    var ItemDiscount =escapeHtml(values[i]['ItemDiscount']);
+                    var ItemDesc =escapeHtml(values[i]['ItemDesc']);
+                    var OutOfStock=escapeHtml(values[i]['OutOfStock']);
+                    var ItemImage =escapeHtml(values[i]['ItemImage']);
                     var colorsArray =values[i]['itemColors'];
                     var ItemColors='';
                     for (j = 0; j < colorsArray.length; j++){
-                         ItemColors += colorsArray[j]["color"];
+                         ItemColors += escapeHtml(colorsArray[j]["color"]);
                          if(j!= colorsArray.length - 1){
                              ItemColors +=',';
                          }
@@ -106,8 +106,14 @@ $(document).ready(function () {
         var subCategoryID=$(this).data("subcatid");
         fetch_data(categoryID,subCategoryID,0,0);
     });
+    $(document).on('click', '.getBrandItems', function (e) {
+        e.preventDefault();
+        fetch_data(0, 0, $(this).data("brandid"), 0);
+        $('html, body').animate({scrollTop: $('#searchData').offset().top - 100}, 300);
+    });
     fetchMyOrder();
     $(document).on('click', '.removeItem', function (e) {
+     e.preventDefault();
      if(confirm("Are You Sure You Want To remove This Item ?")) {
          var itemID = $(this).data("itemid");
          var orderID = $(this).data("orderid");
@@ -131,15 +137,15 @@ fetchMyOrder();
         });
     }
     $(document).on('click', '.quickView', function () {
-        var itemid=$(this).data("itemid");
-        var itemname=$(this).data("itemname");
-        var originitemprice=$(this).data("originitemprice");
-        var newitemprice=$(this).data("newitemprice");
+        // .data() returns decoded text, so escape again before building HTML.
+        var itemid=escapeHtml($(this).data("itemid"));
+        var itemname=escapeHtml($(this).data("itemname"));
+        var originitemprice=escapeHtml($(this).data("originitemprice"));
+        var newitemprice=escapeHtml($(this).data("newitemprice"));
         var itemdiscount=$(this).data("itemdiscount");
-        var itemdesc=$(this).data("itemdesc");
-        var itemimage=$(this).data("itemimage");
-        var discountitemimagestopdate=$(this).data("discountstopdate");
-        var itemsColors=$(this).data("colors");
+        var itemdesc=escapeHtml($(this).data("itemdesc"));
+        var itemimage=escapeHtml($(this).data("itemimage"));
+        var itemsColors=String($(this).data("colors"));
         var colorsArray=itemsColors.split(",");
         var arrayLength = colorsArray.length;
 
@@ -156,9 +162,9 @@ fetchMyOrder();
 
         }
         for (var i = 0; i < arrayLength; i++) {
-            var color=colorsArray[i];
+            var color=escapeHtml(colorsArray[i]);
             var ActiveStatus='';
-            if(i==0){ActiveStatus='active-skill'; $("#selectedItemColor").val(color);}
+            if(i==0){ActiveStatus='active-skill'; $("#selectedItemColor").val(colorsArray[i]);}
             colorsul+='<li data-color="'+color+'" class="skill-'+color+' '+ActiveStatus+' skillColor"><a href="#"></a></li>';
         }
                         $('.ItemModelData').html('<div class="modal-product">'+
@@ -230,80 +236,26 @@ fetchMyOrder();
                 itemID: ItemID
             },
 
-            success: function (data) {
+            error: function (xhr) {
+                        var message = xhr.responseJSON && xhr.responseJSON.response && xhr.responseJSON.response.error;
+                        alert(message || "The item could not be added to your order.");
+                    },
+                    success: function (data) {
 
                 var value = data.response["status"];
                 if(value == true){
                     alert("Item Added To Order , We will contact you soon");
                     $('.modal').modal('toggle');
                 }else{
-                    alert("not insert");
+                    alert(data.response.error || "The item could not be added to your order.");
                 }
             }
         });
     }
-    $(document).on('click', '.btn_delete', function () {
-        var id = $(this).data("id");
-
-        if (confirm("Are you sure you want to delete this SubCategory?")) {
-            start_loader();
-            $.ajax({
-                url: "SubCategory_delete.php",
-                method: "POST",
-                data: {id: id},
-                dataType: "text",
-                success: function (data) {
-                    stop_loader();
-                    fetch_data();
-                }
-            });
-        }
-    });
-
-
     $(document).on("click",".skillColor",function(e) {
         $("#selectedItemColor").val($(this).data("color"));
         $(".skill-ulli li").removeClass("active-skill");
         $(this).addClass("active-skill");
-    });
-    $(document).on("click",".btnAdd",function(e) {
-        var SubCategoryName=$("#SubCategoryNameNew").val();
-        var catID=$("#CatID").val();
-        if(SubCategoryName){
-
-            start_loader();
-
-
-            var formData = new FormData();
-            formData.append('SubCategoryName', SubCategoryName);
-            formData.append('catID', catID);
-
-            $.ajax({
-                url: "subcategoriesAdd.php", // Url to which the request is send
-                type: "POST",             // Type of request to be send, called as method
-                data: formData, // Data sent to server, a set of key/value pairs (i.e. form fields and values)
-                dataType: "json",
-                contentType: false,       // The content type used when sending data to the server.
-                cache: false,             // To unable request pages to be cached
-                processData:false,        // To send DOMDocument or non processed data file it is set to false
-                success: function(data)   // A function to be called if request succeeds
-                {
-                    console.log(data);
-
-                    stop_loader();
-                    if(data.response.status==true){
-                        alert("data inserted successfully");
-
-                        fetch_data();                    }else{
-                        alert("data not inserted successfully");
-                    }
-
-                }
-            })
-        }else{
-            alert("Please Enter Requierd Details");
-        }
-
     });
 /*    $(document).on("click",".AddToOrder",function(e) {
        var clientID=$("#clientID").val();

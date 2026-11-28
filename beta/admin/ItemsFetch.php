@@ -1,89 +1,77 @@
 <?php
-include("config.php");
-$CategoryID=mysqli_escape_string($con,trim($_GET['CategoryID']));
-$SubCategoryID=mysqli_escape_string($con,trim($_GET['SubCategoryID']));
-$brandID=mysqli_escape_string($con,trim($_GET['brandID']));
-$key=mysqli_escape_string($con,trim($_GET['key']));
-$query="SELECT items.id,items.name,items.price,items.discount,items.text,items.OutOfStock,items.NewArrival, items.NewArrivalStopDate, items.discountStopDate,items.brandID,itemimages.id as mainImageID,itemimages.link 
-FROM items 
-inner join itemimages on items.ID=itemimages.itemID
-where 1 ";
+// Catalogue search. Public: the storefront search and menu use it, and the
+// admin items page uses it to list items of a category.
+require_once __DIR__ . '/config.php';
 
-if($CategoryID > 0){
-    $query.=" and items.category_ID=".$CategoryID;
+$where = ['itemimages.main = 1'];
+$params = [];
+foreach (['CategoryID' => 'items.category_ID', 'SubCategoryID' => 'items.subCategory_ID', 'brandID' => 'items.brandID'] as $key => $column) {
+    $value = input_int($_GET, $key, 1);
+    if ($value !== null) {
+        $where[] = "$column = ?";
+        $params[] = $value;
+    }
+}
+$key = input_str($_GET, 'key', 100);
+if (mb_strlen($key) > 3) {
+    $like = '%' . addcslashes(mb_strtolower($key), '%_\\') . '%';
+    $where[] = '(LOWER(items.name) LIKE ? OR LOWER(items.text) LIKE ?)';
+    array_push($params, $like, $like);
 }
 
-if($SubCategoryID > 0){
-    $query.=" and items.subCategory_ID=".$SubCategoryID;
+$items = db_all(
+    'SELECT items.id, items.name, items.price, items.discount, items.text, items.OutOfStock, items.NewArrival,
+            items.NewArrivalStopDate, items.discountStopDate, items.brandID,
+            itemimages.id AS mainImageID, itemimages.link
+     FROM items
+     INNER JOIN itemimages ON items.id = itemimages.itemID
+     WHERE ' . implode(' AND ', $where) . '
+     ORDER BY items.name ASC',
+    $params
+);
+
+// Load colours and extra images for all matched items in two queries instead of per item.
+$colorsByItem = [];
+$imagesByItem = [];
+$ids = array_column($items, 'id');
+if ($ids) {
+    $in = implode(',', array_fill(0, count($ids), '?'));
+    foreach (db_all("SELECT itemID, color FROM itemscolor WHERE itemID IN ($in)", $ids) as $row) {
+        $colorsByItem[$row['itemID']][] = ['color' => $row['color']];
+    }
+    foreach (db_all("SELECT id, itemID, link FROM itemimages WHERE main = 0 AND itemID IN ($in)", $ids) as $row) {
+        $imagesByItem[$row['itemID']][] = ['imageID' => $row['id'], 'image' => $row['link']];
+    }
 }
-$query .=" and itemimages.main=1";
-if($brandID > 0){
-    $query.=" and items.brandID=".$brandID;
+$generalColors = array_map(
+    static fn($r) => ['generalColorID' => $r['id'], 'generalColor' => $r['color']],
+    db_all('SELECT id, color FROM colors ORDER BY color ASC')
+);
+$generalBrands = array_map(
+    static fn($r) => ['generalBrandID' => $r['id'], 'generalBrand' => $r['brand']],
+    db_all('SELECT id, brand FROM brands ORDER BY brand ASC')
+);
+
+$response = [];
+foreach ($items as $row) {
+    $response[] = [
+        'itemID' => $row['id'],
+        'ItemName' => $row['name'],
+        'originItemPrice' => $row['price'],
+        'NewItemPrice' => discounted_price((float) $row['price'], (int) $row['discount'], $row['discountStopDate']),
+        'ItemDiscount' => $row['discount'],
+        'ItemDesc' => $row['text'],
+        'OutOfStock' => $row['OutOfStock'],
+        'ItemImage' => $row['link'],
+        'NewArrival' => $row['NewArrival'],
+        'NewArrivalStopDate' => $row['NewArrivalStopDate'],
+        'discountStopDate' => $row['discountStopDate'],
+        'mainImageID' => $row['mainImageID'],
+        'brandID' => $row['brandID'],
+        'itemColors' => $colorsByItem[$row['id']] ?? [],
+        'images' => $imagesByItem[$row['id']] ?? [],
+        'generalColors' => $generalColors,
+        'generalBrands' => $generalBrands,
+    ];
 }
-if(strlen($key) > 3){
-    $query.=" and ( lower(items.name) like lower('%$key%') or lower(items.text) like lower('%$key%') )";
-}
-$result = $con->query($query);
-$i=0;
-while($row = $result->fetch_array()) {
-    $response[$i]['itemID']=$row['id'];
-    $response[$i]['ItemName']=$row['name'];
-    $response[$i]['originItemPrice'] = $row['price'];
-    $response[$i]['NewItemPrice'] =$row['price'] - ($row['price'] * $row['discount']) / 100 ;
-    $response[$i]['ItemDiscount']=$row['discount'];
-    $response[$i]['ItemDesc']=$row['text'];
-    $response[$i]['OutOfStock']=$row['OutOfStock'];
-    $response[$i]['ItemImage']=$row['link'];
-    $response[$i]['NewArrival']=$row['NewArrival'];
-    $response[$i]['NewArrivalStopDate']=$row['NewArrivalStopDate'];
-    $response[$i]['discountStopDate']=$row['discountStopDate'];
-    $response[$i]['mainImageID']=$row['mainImageID'];
-    $response[$i]['brandID']=$row['brandID'];
-
-    $query2="Select * from itemscolor where itemID=".$row['id'];
-    $result2 = $con->query($query2);
-    $j=0;
-    $itemsArray=array();
-    while($row2 = $result2->fetch_array()) {
-        $itemArray=array('color' => $row2['color']);
-        array_push($itemsArray,$itemArray);
-        $j+=1; }
-    $response[$i]['itemColors']=$itemsArray;
-
-    $query3="Select * from itemimages where itemID=".$row['id']." and main=0";
-    $result3= $con->query($query3);
-    $k=0;
-    $imagesArray=array();
-    while($row3 = $result3->fetch_array()) {
-        $imageArray=array('imageID'=>$row3['id'],'image' => $row3['link']);
-        array_push($imagesArray,$imageArray);
-        $k+=1; }
-    $response[$i]['images']=$imagesArray;
-
-    $query4="SELECT * FROM `colors` order by color asc";
-    $result4= $con->query($query4);
-    $k=0;
-    $generalColorsArray=array();
-    while($row4 = $result4->fetch_array()) {
-        $generalColorArray=array('generalColorID'=>$row4['id'],'generalColor' => $row4['color']);
-        array_push($generalColorsArray,$generalColorArray);
-        $k+=1; }
-    $response[$i]['generalColors']=$generalColorsArray;
-
-    $query5="SELECT * FROM `brands` order by brand asc";
-    $result5= $con->query($query5);
-    $k=0;
-    $generalBrandsArray=array();
-    while($row5 = $result5->fetch_array()) {
-        $generalBrandArray=array('generalBrandID'=>$row5['id'],'generalBrand' => $row5['brand']);
-        array_push($generalBrandsArray,$generalBrandArray);
-        $k+=1; }
-    $response[$i]['generalBrands']=$generalBrandsArray;
-
-
-
-    $i+=1; }
-
-
-echo json_encode(array("response"=>$response));
-?>
+json_response(['response' => $response]);

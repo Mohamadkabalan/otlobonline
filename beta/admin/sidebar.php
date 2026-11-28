@@ -7,7 +7,7 @@
                 <img src="dist/img/user2-160x160.jpg" class="img-circle" alt="User Image">
             </div>
             <div class="pull-left info">
-                <p><?php echo $_SESSION['webappusername']; ?></p>
+                <p><?= e($_SESSION['webappusername'] ?? '') ?></p>
                 <a href="#"><i class="fa fa-circle text-success"></i> Online</a>
             </div>
         </div>
@@ -37,9 +37,9 @@
                     <li class="active"><a href="subcategories.php"><i class="fa fa-circle-o"></i>SubCategories</a></li>
                     <li class="active"><a href="brands.php"><i class="fa fa-circle-o"></i>Brands</a></li>
                     <li><a href="Items.php"><i class="fa fa-circle-o"></i>Items</a></li>
-                    <li><a href="orders.php"><span><small class="label pull-right bg-yellow">12</small></span><i class="fa fa-circle-o"></i>Orders</a></li>
-                    <li><a href="clients.php"><span><small class="label pull-right bg-yellow">10</small></span><i class="fa fa-circle-o"></i>Clients</a></li>
-                    <li><a href="banners.php"><span><small class="label pull-right bg-yellow">10</small></span><i class="fa fa-circle-o"></i>Slider</a></li>
+                    <li><a href="orders.php"><i class="fa fa-circle-o"></i>Orders</a></li>
+                    <li><a href="clients.php"><i class="fa fa-circle-o"></i>Clients</a></li>
+                    <li><a href="banners.php"><i class="fa fa-circle-o"></i>Slider</a></li>
                 </ul>
             </li>
         <!--    <li class="treeview">

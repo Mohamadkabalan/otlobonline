@@ -1,58 +1,91 @@
 <?php
-include("admin/config.php");
-session_start();
-	if(isset($_POST['submit'])){
-		if($_POST['submit']=='Create Account'){
-			$firstName=mysqli_escape_string($con,trim($_POST['firstName']));
-			$lastName=mysqli_escape_string($con,trim($_POST['lastName']));
-			$email=mysqli_escape_string($con,trim($_POST['email']));
-			$phone=mysqli_escape_string($con,trim($_POST['phone']));
-			$address=mysqli_escape_string($con,trim($_POST['address']));
-			$password=mysqli_escape_string($con,trim($_POST['password']));
-			$stmt = $con->prepare("INSERT INTO clients ( `first_name`, `last_name`, `email`, `phone`, `address`, `password`) VALUES (? , ?, ?, ?, ?, ?)");
-			$stmt->bind_param("ssssss",$firstName,$lastName,$email,$phone,$address,$password);
-			$stmt->execute();
-			$count=$stmt->affected_rows;
-			$inserted_id=$con->insert_id;
-			if($count > 0){
-				$_SESSION['userName'] = $firstName." ".$lastName;
-				$_SESSION['userID'] = $inserted_id;
+require_once __DIR__ . '/app.php';
 
-				header("Location:index.php");
-			}
-			$stmt->close();
+const MIN_PASSWORD_LENGTH = 8;
 
-		}
-	if($_POST['submit']=='Login'){
-	
-			$email=mysqli_escape_string($con,trim($_POST['email']));
-			$password=mysqli_escape_string($con,trim($_POST['password']));
-		
-			
-			$result = $con->query("SELECT * FROM clients WHERE email = '$email' AND password = '$password'");
-$count=$result->num_rows;
-$row = $result->fetch_array();
+$loginError = '';
+$signupErrors = [];
+$signup = ['firstName' => '', 'lastName' => '', 'email' => '', 'phone' => '', 'address' => ''];
 
-			list($clientID,$firstName,$lastName)=$row;
-			if($count ==1 ){
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    $action = $_POST['submit'] ?? '';
+    if (!csrf_valid()) {
+        $loginError = 'Your session expired. Please try again.';
+    } elseif ($action === 'Create Account') {
+        foreach (array_keys($signup) as $field) {
+            $signup[$field] = input_str($_POST, $field, $field === 'address' ? 500 : 255);
+        }
+        $signup['email'] = mb_strtolower($signup['email']);
+        $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
 
-				$_SESSION['userName'] = $firstName." ".$lastName;
-				$_SESSION['userID'] = $clientID;
-
-				header("Location:index.php");
-			}
-		
-	echo "hello";
-	}
-	}
-
+        if (mb_strlen($signup['firstName']) < 2 || mb_strlen($signup['lastName']) < 2) {
+            $signupErrors[] = 'Please enter your first and last name.';
+        }
+        if (filter_var($signup['email'], FILTER_VALIDATE_EMAIL) === false) {
+            $signupErrors[] = 'Please enter a valid email address.';
+        }
+        if (!preg_match('/^\+?[0-9 ]{8,20}$/', $signup['phone'])) {
+            $signupErrors[] = 'Please enter a valid phone number.';
+        }
+        if (mb_strlen($signup['address']) < 10) {
+            $signupErrors[] = 'Please enter your full delivery address.';
+        }
+        if (mb_strlen($password) < MIN_PASSWORD_LENGTH) {
+            $signupErrors[] = 'Your password must be at least ' . MIN_PASSWORD_LENGTH . ' characters.';
+        }
+        if (!$signupErrors && !rate_limit('signup:' . client_ip(), 10, 3600)) {
+            $signupErrors[] = 'Too many sign-ups from your network. Please try again later.';
+        }
+        if (!$signupErrors && db_one('SELECT id FROM clients WHERE LOWER(email) = ?', [$signup['email']])) {
+            $signupErrors[] = 'An account with this email already exists. Please log in instead.';
+        }
+        if (!$signupErrors) {
+            db_query(
+                'INSERT INTO clients (first_name, last_name, email, phone, address, password) VALUES (?, ?, ?, ?, ?, ?)',
+                [$signup['firstName'], $signup['lastName'], $signup['email'], $signup['phone'], $signup['address'],
+                 password_hash($password, PASSWORD_DEFAULT)]
+            );
+            login_session([
+                'userID' => db()->insert_id,
+                'userName' => $signup['firstName'] . ' ' . $signup['lastName'],
+            ]);
+            header('Location: index.php');
+            exit;
+        }
+    } elseif ($action === 'Login') {
+        $email = mb_strtolower(input_str($_POST, 'email', 255));
+        $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+        $ipBucket = 'login:ip:' . client_ip();
+        $emailBucket = 'login:email:' . $email;
+        if (!rate_limit($ipBucket, 20, 900) || !rate_limit($emailBucket, 5, 900)) {
+            http_response_code(429);
+            $loginError = 'Too many login attempts. Please wait 15 minutes and try again.';
+        } else {
+            $client = db_one('SELECT id, first_name, last_name, password FROM clients WHERE LOWER(email) = ?', [$email]);
+            if ($client && is_string($client['password']) && password_verify($password, $client['password'])) {
+                rate_limit_clear($ipBucket);
+                rate_limit_clear($emailBucket);
+                if (password_needs_rehash($client['password'], PASSWORD_DEFAULT)) {
+                    db_query('UPDATE clients SET password = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $client['id']]);
+                }
+                login_session([
+                    'userID' => (int) $client['id'],
+                    'userName' => trim($client['first_name'] . ' ' . $client['last_name']),
+                ]);
+                header('Location: index.php');
+                exit;
+            }
+            $loginError = 'Incorrect email or password.';
+        }
+    }
+}
 ?>
 <!doctype html>
 <html class="no-js" lang="en">
     <head>
         <meta charset="utf-8">
         <meta http-equiv="x-ua-compatible" content="ie=edge">
-        <title>Login || OurStore</title>
+        <title>Login || Otlob Online</title>
         <meta name="description" content="">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -134,11 +167,15 @@ $row = $result->fetch_array();
                                     <a class="banner-r-b" href="#"><i class="fa fa-facebook"></i> Sign in with facebook</a>
                                     <a class="twitter" href="#"><i class="fa fa-twitter"></i> Sign in with twitter</a>
                                 </div>-->
-                                <form action="#" method="post" id="FormLogin">
-                                    <label>Email Address</label>
-                                    <input type="email" name="email" placeholder="Email" />
-                                    <label>Password</label>
-                                    <input type="password" name="password" placeholder="Password" />
+                                <?php if ($loginError !== '') { ?>
+                                    <div class="alert alert-danger" role="alert"><?= e($loginError) ?></div>
+                                <?php } ?>
+                                <form action="login.php" method="post" id="FormLogin">
+                                    <?= csrf_field() ?>
+                                    <label for="login-email">Email Address</label>
+                                    <input type="email" id="login-email" name="email" placeholder="Email" autocomplete="username" required />
+                                    <label for="login-password">Password</label>
+                                    <input type="password" id="login-password" name="password" placeholder="Password" autocomplete="current-password" required />
                                     <div class="login-lost">
                                         <span class="log-rem">
                                             <input type="checkbox" />
@@ -155,40 +192,44 @@ $row = $result->fetch_array();
                         <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
                             <div class="login-content login-margin">
                                 <h2 class="login-title">create a new account</h2>
-                                <p>Create your own Unicase account.</p>
+                                <p>Create your own Otlob Online account.</p>
+                                <?php if ($signupErrors) { ?>
+                                    <div class="alert alert-danger" role="alert"><?php foreach ($signupErrors as $signupError) { echo e($signupError), '<br>'; } ?></div>
+                                <?php } ?>
                                 <form action="login.php" method="post" id="FormCreateAccount">
+                                    <?= csrf_field() ?>
                                     <div style="width: 48%;float: left;" class="form-group">
-                                        <label>First Name</label>
+                                        <label for="signup-firstName">First Name</label>
 
-                                        <input minlength="3" class="form-control" type="text" name="firstName" placeholder="First Name" required />
+                                        <input minlength="2" maxlength="255" class="form-control" type="text" id="signup-firstName" name="firstName" placeholder="First Name" autocomplete="given-name" value="<?= e($signup['firstName']) ?>" required />
 
                                     </div>
                                     <div style="width: 48%;float: left;margin-left: 4%;" class="form-group">
-                                        <label>Last Name</label>
+                                        <label for="signup-lastName">Last Name</label>
 
-                                        <input minlength="3" class="form-control" type="text" name="lastName" placeholder="Last Name" required />
+                                        <input minlength="2" maxlength="255" class="form-control" type="text" id="signup-lastName" name="lastName" placeholder="Last Name" autocomplete="family-name" value="<?= e($signup['lastName']) ?>" required />
 
                                     </div>
                                     <div class="form-group">
-                                        <label>Email Address</label>
+                                        <label for="signup-email">Email Address</label>
 
-                                        <input class="form-control NewAccountEmail" type="email" name="email" placeholder="Email" required />
+                                        <input class="form-control NewAccountEmail" type="email" id="signup-email" name="email" placeholder="Email" autocomplete="email" value="<?= e($signup['email']) ?>" required />
                                         <div  class="alert alert-danger hidden NewAccountEmailAlert">The Entered Email Is Already Exist, Please Try another one</div>
                                     </div>
                                     <div class="form-group">
-                                        <label>Password</label>
+                                        <label for="signup-password">Password</label>
 
-                                        <input minlength="6" class="form-control" type="password" name="password" placeholder="Password" required />
+                                        <input minlength="8" class="form-control" type="password" id="signup-password" name="password" placeholder="Password (at least 8 characters)" autocomplete="new-password" required />
                                     </div>
                                     <div class="form-group">
-                                        <label>Phone Number</label>
+                                        <label for="signup-phone">Phone Number</label>
 
-                                        <input minlength="8" class="form-control number_input" name="phone" type="text" placeholder="Phone Number" required />
+                                        <input minlength="8" maxlength="20" class="form-control number_input" id="signup-phone" name="phone" type="tel" placeholder="Phone Number" autocomplete="tel" value="<?= e($signup['phone']) ?>" required />
                                     </div>
                                     <div class="form-group">
-                                        <label>Address</label>
+                                        <label for="signup-address">Address</label>
 
-                                        <input minlength="20" class="form-control" type="text" name="address" placeholder="ex: City / Area/ Street / building / Floor " required />
+                                        <input minlength="10" maxlength="500" class="form-control" type="text" id="signup-address" name="address" placeholder="ex: City / Area/ Street / building / Floor " autocomplete="street-address" value="<?= e($signup['address']) ?>" required />
                                     </div>
                                     <div class="form-group"> <input class="login-sub form-control" name="submit"  type="submit" value="Create Account" /></div>
                                 </form>
@@ -292,7 +333,7 @@ $row = $result->fetch_array();
                         var value = data.response["status"];
                         if(value == true){
 $(".NewAccountEmailAlert").removeClass("hidden");
-                            $(".NewAccountEmail").val(" ");
+                            $(".NewAccountEmail").val("");
                         }else{
                             $(".NewAccountEmailAlert").addClass("hidden");
                         }

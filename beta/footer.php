@@ -4,7 +4,7 @@
             <div class="row">
                 <div class="col-lg-3 col-md-3 col-sm-5 col-xs-12">
                     <div class="footer-logo">
-                        <a href="index.html"><img src="images/logo/1.png" alt="Logo Demo"></a>
+                        <a href="index.php"><img src="images/logo/1.png" alt="Otlob Online"></a>
                     </div>
                     <!--footer-text-start-->
                     <div class="footer-top-content">
@@ -32,14 +32,9 @@
                         <h3 class="wedget-title">Related Tags</h3>
                         <div class="footer-top-content">
                             <ul>
-<?php
-$result = $con->query("SELECT * FROM categories order by name asc");
-while($row = $result->fetch_array()){
-    list($catID,$catName,$catImage)=$row;
-    ?>
-                                <li><a data-catid="<?=$catID;?>" data-subcatid="0" class="handCursor getItems"><?=$catName;?></a></li>
-
-                                <?php } ?>
+<?php foreach (db_all('SELECT id, name FROM categories ORDER BY name ASC') as $category) { ?>
+                                <li><a data-catid="<?= (int) $category['id'] ?>" data-subcatid="0" class="handCursor getItems"><?= e($category['name']) ?></a></li>
+<?php } ?>
                             </ul>
                             <div class="view-all-tag">
                                 <ul>
@@ -89,7 +84,7 @@ while($row = $result->fetch_array()){
             <div class="row">
                 <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
                     <div class="copy-right">
-                        <span> Copyright &copy; <a href="http://otlobonline.co.com/">Otlob Online</a>. All Rights Reserved.</span>
+                        <span> Copyright &copy; <a href="index.php">Otlob Online</a>. All Rights Reserved.</span>
                     </div>
                 </div>
                 <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">

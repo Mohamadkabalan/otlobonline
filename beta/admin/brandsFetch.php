@@ -1,12 +1,9 @@
 <?php
-include("config.php");
-$result = $con->query("SELECT * FROM brands  order by `brand` asc");
-$i=0;
-while($row = $result->fetch_array()) {
-    $response[$i]['brandID']=$row['id'];
-    $response[$i]['brandName']=$row['brand'];
-    $response[$i]['brandImage']=$row['image'];
+require_once __DIR__ . '/auth.php';
+require_admin_api();
 
-    $i+=1; }
-echo json_encode(array("response"=>$response));
-?>
+$response = [];
+foreach (db_all('SELECT id, brand, image FROM brands ORDER BY brand ASC') as $row) {
+    $response[] = ['brandID' => $row['id'], 'brandName' => $row['brand'], 'brandImage' => $row['image']];
+}
+json_response(['response' => $response]);

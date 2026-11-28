@@ -1,26 +1,40 @@
 <?php
-session_start();
-include("config.php");
-echo $_SESSION['webappusername'];
-if($_SESSION['webappusername']!="")
-{
-    header("Location:Categories.php");
+require_once __DIR__ . '/auth.php';
+
+if (is_admin()) {
+    header('Location: Categories.php');
+    exit;
 }
-if (isset($_POST['email'])) {
-    $email = mysqli_escape_string($con, $_POST['email']);
-    $password = mysqli_escape_string($con, $_POST['password']);
 
-    $sql = "SELECT * FROM `users` WHERE `email`='" . $email . "' AND `password`='" . $password . "'";
-    $res = mysqli_query($con, $sql);
+$error = '';
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    $email = mb_strtolower(input_str($_POST, 'email', 255));
+    $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+    $ipBucket = 'admin-login:ip:' . client_ip();
+    $emailBucket = 'admin-login:email:' . $email;
 
-    if ($row = mysqli_fetch_array($res)) {
-        $first_name = $row['first_name'];
-        $last_name = $row['last_name'];
-        $_SESSION['webappusername'] = $first_name." ".$last_name;
-        $_SESSION['user_id'] = $row['id'];
-        header("Location:Categories.php");
+    if (!csrf_valid()) {
+        $error = 'Your session expired. Please try again.';
+    } elseif (!rate_limit($ipBucket, 10, 900) || !rate_limit($emailBucket, 5, 900)) {
+        http_response_code(429);
+        $error = 'Too many login attempts. Please wait 15 minutes and try again.';
+    } else {
+        $user = db_one('SELECT ID, first_name, last_name, password FROM users WHERE LOWER(email) = ?', [$email]);
+        if ($user && is_string($user['password']) && password_verify($password, $user['password'])) {
+            rate_limit_clear($ipBucket);
+            rate_limit_clear($emailBucket);
+            if (password_needs_rehash($user['password'], PASSWORD_DEFAULT)) {
+                db_query('UPDATE users SET password = ? WHERE ID = ?', [password_hash($password, PASSWORD_DEFAULT), $user['ID']]);
+            }
+            login_session([
+                'admin_id' => (int) $user['ID'],
+                'webappusername' => trim($user['first_name'] . ' ' . $user['last_name']),
+            ]);
+            header('Location: Categories.php');
+            exit;
+        }
+        $error = 'Incorrect email or password.';
     }
-
 }
 ?>
 <!DOCTYPE html>
@@ -55,19 +69,25 @@ if (isset($_POST['email'])) {
 <body class="hold-transition login-page" style="background: url('images/login/loginBackground.jpg'),no-repeat;background-size: cover;background-attachment: fixed;">
 <div class="login-box">
   <div class="login-logo">
-    <a href="../../index2.html" style="color: white;"><b>O</b>tlob Online</a>
+    <a href="Categories.php" style="color: white;"><b>O</b>tlob Online</a>
   </div>
   <!-- /.login-logo -->
   <div class="login-box-body" style="background: rgba(0, 0, 0, 0.411764705;">
     <p class="login-box-msg">Sign in to start your session</p>
 
+    <?php if ($error !== '') { ?>
+      <div class="alert alert-danger" role="alert"><?= e($error) ?></div>
+    <?php } ?>
     <form id="loginForm" method="post" action="login.php">
+      <?= csrf_field() ?>
       <div class="form-group has-feedback">
-        <input id="username" name="email" type="email" class="form-control" placeholder="Email">
+        <label for="username" class="sr-only">Email</label>
+        <input id="username" name="email" type="email" class="form-control" placeholder="Email" autocomplete="username" required>
         <span class="glyphicon glyphicon-envelope form-control-feedback"></span>
       </div>
       <div class="form-group has-feedback">
-        <input id="password" name="password" type="password" class="form-control" placeholder="Password">
+        <label for="password" class="sr-only">Password</label>
+        <input id="password" name="password" type="password" class="form-control" placeholder="Password" autocomplete="current-password" required>
         <span class="glyphicon glyphicon-lock form-control-feedback"></span>
       </div>
       <div class="row">

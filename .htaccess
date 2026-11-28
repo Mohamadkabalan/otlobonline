@@ -1,5 +1,18 @@
+Options -Indexes
+
 # Never serve dotfiles such as .env or .git
 <FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Nor build manifests, lock files, SQL dumps or docs
+<FilesMatch "(?i)(^(composer\.(json|lock)|package(-lock)?\.json|bower\.json|yarn\.lock|phpunit\.xml(\.dist)?|Gruntfile\.js)$|\.(sql|md|log)$)">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

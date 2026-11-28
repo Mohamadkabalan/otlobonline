@@ -1,9 +1,10 @@
+<?php require_once __DIR__ . '/app.php'; ?>
 <!doctype html>
 <html class="no-js" lang="en">
     <head>
         <meta charset="utf-8">
         <meta http-equiv="x-ua-compatible" content="ie=edge">
-        <title>Contact Us || OurStore</title>
+        <title>Contact Us || Otlob Online</title>
         <meta name="description" content="">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -97,27 +98,25 @@
                             <div class="smal-text">
                                 <p>This time there's no stopping us!" Makin' your way in the world today takes everything you've got. Takin' a break from all your worries sure would help a lot.</p>
                             </div>
+                            <form action="mail.php" method="post">
+                            <?= csrf_field() ?>
                             <div class="row">
                                 <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
                                     <div class="row">
                                         <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
                                             <div class="touch-form">
-                                                <form action="mail.php" method="post">
-                                                    <span class="name">Your Name (required)</span><br>
-                                                    <input type="text" name="text"><br>
-                                                    <span class="name">Your Email (required)</span><br>
-                                                    <input type="tel" name="tel"><br>
-                                                </form>
+                                                    <label class="name" for="contact-name">Your Name (required)</label><br>
+                                                    <input type="text" id="contact-name" name="name" maxlength="100" autocomplete="name" required><br>
+                                                    <label class="name" for="contact-email">Your Email (required)</label><br>
+                                                    <input type="email" id="contact-email" name="email" maxlength="254" autocomplete="email" required><br>
                                             </div>
                                         </div>
                                         <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
                                             <div class="touch-form">
-                                                <form action="mail.php" method="post">
-                                                   <span class="name">Your Phone (required)</span><br>
-                                                    <input type="email" name="email"><br>
-                                                   <span class="name">Subject</span><br>
-                                                    <input type="text" name="text"><br>
-                                                </form>
+                                                   <label class="name" for="contact-phone">Your Phone</label><br>
+                                                    <input type="tel" id="contact-phone" name="phone" maxlength="30" autocomplete="tel"><br>
+                                                   <label class="name" for="contact-subject">Subject</label><br>
+                                                    <input type="text" id="contact-subject" name="subject" maxlength="150"><br>
                                             </div>
                                         </div>
                                     </div>
@@ -128,31 +127,28 @@
                                     <div class="row">
                                         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
                                             <div class="touch-textarea">
-                                                <form action="mail.php" method="post">
-                                                   <span class="name">Your Message</span><br>
-                                                    <textarea name="textarea" id="textarea" cols="89" rows="5"></textarea><br>
-                                                </form>
+                                                   <label class="name" for="textarea">Your Message (required)</label><br>
+                                                    <textarea name="message" id="textarea" cols="89" rows="5" maxlength="5000" required></textarea><br>
                                                 <div class="continue-butt">
-                                                    <form action="mail.php" method="post">
                                                         <input class="hvr-underline-from-left" type="submit" value="Send Message">
-                                                    </form>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
+                            </form>
                             </div>
                         </div>
                         <div class="col-lg-4 col-md-4 col-sm-4 col-xs-12">
                             <div class="address-area">
                                 <div class="single-address">
-                                    <p><i class="fa fa-map-marker"></i> <strong class="stro">Address :</strong><br> <span class="add-tex"> 8901 Marmora Road, Glasgow <br> D05 90GR.</span></p>
+                                    <p><i class="fa fa-map-marker"></i> <strong class="stro">Address :</strong><br> <span class="add-tex"> Head office: Salim Slem, Beirut <br> Branch: Verdun, Beirut</span></p>
                                 </div>
                                 <div class="single-email">
-                                    <p><i class="fa fa-envelope-o"></i><strong class="emai-stro">Email :</strong><br> <span class="email-tex"> Contact@Mt-Shop.com <br>Info@Mt-Shop.com</span></p>
+                                    <p><i class="fa fa-envelope-o"></i><strong class="emai-stro">Email :</strong><br> <span class="email-tex"> <a href="mailto:info@otlobonline.co">info@otlobonline.co</a></span></p>
                                 </div>
                                 <div class="customar-supp">
-                                    <p><i class="fa fa-phone"></i> <strong class="cus-stro">customer support :</strong><br> <span class="cus-tex"> +03 634 96 78 <br>+05 264 56 38.</span></p>
+                                    <p><i class="fa fa-phone"></i> <strong class="cus-stro">customer support :</strong><br> <span class="cus-tex"> <a href="tel:+9613793477">(961) 03793477</a></span></p>
                                 </div>
                             </div>
                         </div>

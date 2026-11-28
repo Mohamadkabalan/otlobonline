@@ -1,34 +1,23 @@
-
+<?php $banners = db_all('SELECT id, Title, Description, Image FROM banners ORDER BY id DESC'); ?>
 <div id="myCarousel" class="carousel slide sliderDiv" data-ride="carousel">
     <!-- Indicators -->
     <ol class="carousel-indicators">
-        <li data-target="#myCarousel" data-slide-to="0" class="active"></li>
-        <li data-target="#myCarousel" data-slide-to="1"></li>
-        <li data-target="#myCarousel" data-slide-to="2"></li>
+        <?php foreach (array_keys($banners) as $i) { ?>
+        <li data-target="#myCarousel" data-slide-to="<?= $i ?>"<?= $i === 0 ? ' class="active"' : '' ?>></li>
+        <?php } ?>
     </ol>
 
     <!-- Wrapper for slides -->
     <div class="carousel-inner">
-        <?php
-
-        $result = $con->query("SELECT * FROM `banners` order by id desc");
-        $i=1;
-        while($row = $result->fetch_array()){
-            $sliderID=$row['id'];
-            $sliderTitle=$row['Title'];
-            $sliderDescription=$row['Description'];
-            $sliderImage=$row['Image'];
-            ?>
-            <div class="item <?php if($i==1){ echo ' active'; } ?>">
-                <img src="admin/<?php echo $sliderImage; ?>" alt="<?php echo $sliderTitle; ?>">
+        <?php foreach ($banners as $i => $banner) { ?>
+            <div class="item<?= $i === 0 ? ' active' : '' ?>">
+                <img src="admin/<?= e($banner['Image']) ?>" alt="<?= e($banner['Title']) ?>">
                 <div class="carousel-caption">
-                    <h1><?php echo $sliderTitle; ?></h1>
-                    <h3><?php echo $sliderDescription; ?></h3>
+                    <h1><?= e($banner['Title']) ?></h1>
+                    <h3><?= e($banner['Description']) ?></h3>
                 </div>
             </div>
-
-        <?php        $i+=1;  }
-        ?>
+        <?php } ?>
 
 
 

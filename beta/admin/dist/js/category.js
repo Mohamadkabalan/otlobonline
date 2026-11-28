@@ -39,9 +39,9 @@ function fetch_data(){
 
             var values = data.response;
             for (i = 0; i < values.length; i++) {
-                var CatID = values[i]['CatID'];
-                var CatName = values[i]['CatName'];
-                var CatImage = values[i]['CatImage'];
+                var CatID = escapeHtml(values[i]['CatID']);
+                var CatName = escapeHtml(values[i]['CatName']);
+                var CatImage = escapeHtml(values[i]['CatImage']);
 
 
                 $('#dataContent').append('<div class="row">' +

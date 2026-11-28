@@ -1,15 +1,7 @@
 <?php
-include("config.php");
-session_start();
-if($_SESSION['webappusername']=="")
-{
-    header("Location:login.php");
-}
-if (isset($_GET['cat'])) {
-    $catID=$_GET['cat'];
-}else{
-    $catID=0;
-}
+require_once __DIR__ . '/auth.php';
+require_admin_page();
+$catID = input_int($_GET, 'cat', 1) ?? 0;
 ?>
 
 <!DOCTYPE html>
@@ -56,7 +48,7 @@ if (isset($_GET['cat'])) {
 </head>
 <body class="hold-transition skin-blue sidebar-mini">
 <div class="wrapper">
-<input type="hidden" value="<?php echo $catID ?>" id="CatID">
+<input type="hidden" value="<?= $catID ?>" id="CatID">
     <?php include("header.php"); ?>
     <!-- Left side column. contains the logo and sidebar -->
     <?php include("sidebar.php"); ?>
@@ -95,16 +87,9 @@ if (isset($_GET['cat'])) {
                         <div class="col-sm-4 form-group" class="form-control">
                             <select class="form-control categorydropDown"  >
                                 <option value="0" <?php if($catID==0){ echo 'selected'; } ?> >select</option>
-                                <?php
-                                $result = $con->query("SELECT * FROM categories order by  name asc");
-                                while($row = $result->fetch_array()){
-                                    list($categoryID,$categoryName)=$row;
-                                    ?>
-                                    <option <?php if($catID==$categoryID){ echo 'selected'; } ?>  value="<?=$categoryID;?>" ><?=$categoryName;?></option>
-                                    <?php
-                                }
-
-                                ?>
+                                <?php foreach (db_all('SELECT id, name FROM categories ORDER BY name ASC') as $category) { ?>
+                                    <option <?php if ($catID === (int) $category['id']) { echo 'selected'; } ?> value="<?= (int) $category['id'] ?>"><?= e($category['name']) ?></option>
+                                <?php } ?>
                             </select>
                         </div>
 

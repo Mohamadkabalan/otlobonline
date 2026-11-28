@@ -1,10 +1,6 @@
 <?php
-include("config.php");
-session_start();
-if($_SESSION['webappusername']=="")
-{
-    header("Location:login.php");
-}
+require_once __DIR__ . '/auth.php';
+require_admin_page();
 
 ?>
 
@@ -52,7 +48,6 @@ if($_SESSION['webappusername']=="")
 </head>
 <body class="hold-transition skin-blue sidebar-mini">
 <div class="wrapper">
-    <input type="hidden" value="<?php echo $catID ?>" id="CatID">
     <?php include("header.php"); ?>
     <!-- Left side column. contains the logo and sidebar -->
     <?php include("sidebar.php"); ?>

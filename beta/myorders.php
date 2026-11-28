@@ -1,5 +1,12 @@
 <?php
-session_start();
+require_once __DIR__ . '/app.php';
+
+$clientID = current_client_id();
+if ($clientID === null) {
+    header('Location: login.php');
+    exit;
+}
+$order = client_pending_order($clientID);
 ?>
 <!doctype html>
 <html class="no-js" lang="en">
@@ -92,44 +99,16 @@ session_start();
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                            <?php if(!empty($_SESSION['userName'])){
-                                            $clientID=$_SESSION['userID'];
-                                            $stmt = $con->prepare("SELECT * FROM orders WHERE ClientID = ? AND Status ='Pending'");
-                                            $stmt->bind_param("i",$clientID);
-                                            $stmt->execute();
-                                            $result = $stmt->get_result();
-                                            $count=$result->num_rows;
-                                            $row = $result->fetch_array();
-                                            $orderID=$row['ID'];
-
-                                            $result = $con->query("SELECT items.id,items.name,items.price,items.discount,items.discountStopDate,order_item.quantity,order_item.color,itemimages.link FROM `order_item` 
-inner join items on order_item.item_ID=items.id
-inner join itemimages on items.id=itemimages.itemID
-WHERE `order_ID`='$orderID' and itemimages.main=1");
-                                            $countItems=$result->num_rows;
-                                            $currentDate=date("Y-m-d");
-                                                $subTotal=0;
-                                                while( $row = $result->fetch_array()){
-                                                    list($itemsID,$name,$price,$discount,$discountStopDate,$quantity,$color,$link)=$row;
-                                                    if($currentDate > $discountStopDate){
-                                                        $discount=0;
-                                                    }
-                                                    $finalItemPrice=$price - ($price * $discount/100);
-                                                    $subTotal+=$finalItemPrice *$quantity;
-                                                    ?>
+                                            <?php foreach ($order['lines'] as $line) { ?>
                                                     <tr class="cart_item">
                                                         <td class="product-name">
-                                                            <?=$name;?> <strong class="product-quantity"> × <?=$quantity;?></strong>
+                                                            <?= e($line['name']) ?> <strong class="product-quantity"> × <?= (int) $line['quantity'] ?></strong>
                                                         </td>
                                                         <td class="product-total">
-                                                            <span class="amount">$ <?=$finalItemPrice;?></span>
+                                                            <span class="amount">$ <?= money($line['line_total']) ?></span>
                                                         </td>
                                                     </tr>
-                                           <?php }
-                                            } else{
-                                                header("Location:index.php");
-                                            }
-                                            ?>
+                                            <?php } ?>
 
 
                                             </tbody>
@@ -137,7 +116,7 @@ WHERE `order_ID`='$orderID' and itemimages.main=1");
 
                                                 <tr class="order-total">
                                                     <th>Order Total</th>
-                                                    <td><strong><span class="amount">$ <?=$subTotal;?></span></strong>
+                                                    <td><strong><span class="amount">$ <?= money($order['subtotal']) ?></span></strong>
                                                     </td>
                                                 </tr>
                                             </tfoot>

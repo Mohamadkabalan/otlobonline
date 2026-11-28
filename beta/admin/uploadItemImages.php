@@ -1,35 +1,22 @@
 <?php
-include("config.php");
-/*ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);*/
-$itemID=$_POST['itemID'];
-$table=$_POST['table'];
-$path=$_POST['path'];
-$main=$_POST['main'];
-$imageID=$_POST['imageID'];
-$columnName=$_POST['columnName'];
-$sourcePath = $_FILES['file']['tmp_name'];       // Storing source path of the file in a variable
-$NewFileName=str_replace(' ', '', $_FILES['file']['name']);
-$targetPath =$path.date("Y-m-d-H-i-s").$NewFileName; // Target path where file is to be stored
+// Replaces an existing item image, or adds a new one when imageID is unknown.
+require_once __DIR__ . '/auth.php';
+require_admin_api(true);
 
-if(move_uploaded_file($sourcePath,$targetPath)) {    // Moving Uploaded file
-    $result = $con->query("SELECT * FROM itemimages WHERE id ='$imageID'");
-    $count=$result->num_rows;
-
-
-    if($count > 0){
-        $result = $con->query("update `$table` set  `$columnName` ='$targetPath' WHERE id='$imageID' ");
-
-    }else{
-        $result = $con->query("INSERT INTO `itemimages`( `link`, `itemID`, `main`) VALUES ('$targetPath','$itemID',0)");
-
-    }
-    $response['status']=true;
-    $response['ImagePath']=$targetPath;
-}else{
-    $response['status']=false;
+$itemID = input_int($_POST, 'itemID', 1);
+$imageID = input_int($_POST, 'imageID', 1);
+if ($itemID === null) {
+    json_status(false, ['error' => 'Invalid item'], 422);
 }
-echo json_encode(array("response"=>$response));
+$path = store_uploaded_image('file', 'items');
+if ($path === null) {
+    json_status(false, ['error' => 'Please upload a JPEG, PNG, GIF or WebP image up to 5 MB'], 422);
+}
 
-?>
+$existing = $imageID === null ? null : db_one('SELECT id FROM itemimages WHERE id = ? AND itemID = ?', [$imageID, $itemID]);
+if ($existing) {
+    db_query('UPDATE itemimages SET link = ? WHERE id = ?', [$path, $imageID]);
+} else {
+    db_query('INSERT INTO itemimages (link, itemID, main) VALUES (?, ?, 0)', [$path, $itemID]);
+}
+json_status(true, ['ImagePath' => $path]);

@@ -18,39 +18,39 @@ $(document).ready(function(){
 
 
                 for (i = 0; i < values.length; i++) {
-                    var ItemID =values[i]['itemID'];
-                    var ItemName =values[i]['ItemName'];
-                    var ItemPrice =values[i]['originItemPrice'];
-                    var ItemDiscount =values[i]['ItemDiscount'];
-                    var ItemDesc =values[i]['ItemDesc'];
-                    var OutOfStock=values[i]['OutOfStock'];
-                    var ItemImage =values[i]['ItemImage'];
-                    var NewArrival =values[i]['NewArrival'];
-                    var NewArrivalStopDate =values[i]['NewArrivalStopDate'];
-                    var discountStopDate =values[i]['discountStopDate'];
-                    var mainImageID=values[i]['mainImageID'];
+                    var ItemID =escapeHtml(values[i]['itemID']);
+                    var ItemName =escapeHtml(values[i]['ItemName']);
+                    var ItemPrice =escapeHtml(values[i]['originItemPrice']);
+                    var ItemDiscount =escapeHtml(values[i]['ItemDiscount']);
+                    var ItemDesc =escapeHtml(values[i]['ItemDesc']);
+                    var OutOfStock=escapeHtml(values[i]['OutOfStock']);
+                    var ItemImage =escapeHtml(values[i]['ItemImage']);
+                    var NewArrival =escapeHtml(values[i]['NewArrival']);
+                    var NewArrivalStopDate =escapeHtml(values[i]['NewArrivalStopDate']);
+                    var discountStopDate =escapeHtml(values[i]['discountStopDate']);
+                    var mainImageID=escapeHtml(values[i]['mainImageID']);
                     var imagesArray=values[i]['images'];
-                    var brandID=values[i]['brandID'];
+                    var brandID=escapeHtml(values[i]['brandID']);
                     var generalBrandsArray=values[i]['generalBrands'];
                     var BrandElement='<select class="form-control brandSelect" id="brandSelect'+ItemID+'"  data-itemid="'+ItemID+'">';
 
                     for (j = 0; j < generalBrandsArray.length; j++) {
-                        var  generalBrandID=generalBrandsArray[j]["generalBrandID"];
-                        var  generalBrand=generalBrandsArray[j]["generalBrand"];
+                        var  generalBrandID=escapeHtml(generalBrandsArray[j]["generalBrandID"]);
+                        var  generalBrand=escapeHtml(generalBrandsArray[j]["generalBrand"]);
                         var brandChecked='';
                         if(generalBrandID==brandID){brandChecked='selected';}
                         BrandElement+='<option '+brandChecked+' data-itemid="'+ItemID+'" data-brandid="'+generalBrandID+'" value="'+generalBrandID+'">'+generalBrand+'</option>';
                     }
                     BrandElement+='</select>';
-                    var colorElement;
+                    var colorElement = '';
                     var generalColorsArray=values[i]['generalColors'];
                     var availableItemsColorsArray=values[i]['itemColors'];
                     for (k = 0; k < generalColorsArray.length; k++) {
-                        var generalColorID=generalColorsArray[k]["generalColorID"];
-                        var generalColor=generalColorsArray[k]["generalColor"];
+                        var generalColorID=escapeHtml(generalColorsArray[k]["generalColorID"]);
+                        var generalColor=escapeHtml(generalColorsArray[k]["generalColor"]);
                         var colorStatus='';
                         for (j = 0; j < availableItemsColorsArray.length; j++) {
-                            var availableItemColor=availableItemsColorsArray[j]["color"];
+                            var availableItemColor=escapeHtml(availableItemsColorsArray[j]["color"]);
                             if(generalColor==availableItemColor){colorStatus='selected';}
                         }
                         colorElement+='<option '+colorStatus+' data-itemid="'+ItemID+'" data-colorid="'+generalColorID+'" value="'+generalColor+'">'+generalColor+'</option>';
@@ -74,8 +74,8 @@ $(document).ready(function(){
                     }
                     var imagesElement='';
                     for (j = 0; j < imagesArray.length; j++) {
-                        var imageID=imagesArray[j]["imageID"];
-                        var image = imagesArray[j]["image"];
+                        var imageID=escapeHtml(imagesArray[j]["imageID"]);
+                        var image = escapeHtml(imagesArray[j]["image"]);
                         imagesElement+='<div class="col-md-4"><label>Item Image</label><br><img id="itemImage'+imageID+'" src="' + image + '" style="width:240px;height:180px;"/><br><input data-imageid="'+imageID+'" style="margin-top: 10px;max-width: 240px;" required="required" type="file" data-main="0" class="form-control ItemImage" data-itemid="' + ItemID + '" placeholder="Item Photo"></div>';
                     }
 
@@ -265,7 +265,7 @@ $(document).on('change','.brandSelect',function(e){
     $(document).on('change','.colorSelect',function(e){
         var itemID=$(this).data("itemid");
         var colors=new Array();
-        $('.colorSelect > option:selected').each(function(){
+        $(this).find('option:selected').each(function(){
             if($(this).val() != 0){
                 colors.push($(this).val());
             }

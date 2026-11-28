@@ -13,15 +13,15 @@ $(document).ready(function(){
                 var values = data.response;
 
                 for (i = 0; i < values.length; i++) {
-                    var OrderID = data.response[i]["OrderID"];
-                    var OrderDateTime = data.response[i]["OrderDate"];
+                    var OrderID = escapeHtml(data.response[i]["OrderID"]);
+                    var OrderDateTime = escapeHtml(data.response[i]["OrderDate"]);
                     var dt=OrderDateTime.split(" ");
                     var OrderDate=dt[0];
                     var OrderTime=dt[1];
-                    var status = data.response[i]["status"];
-                    var totalPrice = data.response[i]["totalPrice"];
-                    var clientFirstName = data.response[i]["clientFirstName"];
-                    var clientLastName = data.response[i]["clientLastName"];
+                    var status = escapeHtml(data.response[i]["status"]);
+                    var totalPrice = escapeHtml(data.response[i]["totalPrice"]);
+                    var clientFirstName = escapeHtml(data.response[i]["clientFirstName"]);
+                    var clientLastName = escapeHtml(data.response[i]["clientLastName"]);
                     var items = data.response[i]["items"];
                     dataElement += '<div id="orderDiv' + OrderID + '" class="box box-info collapsed-box"><div class="box-header with-border"><label>Client Name: ' + clientFirstName + ' ' + clientLastName + '</label><div class="row"><div class="col-md-3 form-group"><label>Order Date</label><input disabled  data-orderid="' + OrderID + '" type="date" class="form-control orderName" value="' + OrderDate + '" /></div><div class="col-md-3 form-group"><label>Order Time</label><input disabled  data-orderid="' + OrderID + '" type="time" class="form-control orderName" value="' + OrderTime + '" /></div><div class="col-md-3"><label >Status</label><br><select class="form-control orderStatus"  data-orderid="' + OrderID + '"><option';
                     if(status=="Pending"){ dataElement +=' selected '; }
@@ -39,14 +39,14 @@ $(document).ready(function(){
                         '<div class="box-footer clearfix">';
 
                     for (j = 0; j < items.length; j++) {
-                        var orderItemID = items[j]["orderItemID"];
-                        var itemID = items[j]["itemID"];
-                        var ItemName = items[j]["ItemName"];
-                        var ItemPrice = items[j]["ItemPrice"];
-                        var ItemDiscount = items[j]["ItemDiscount"];
-                        var ItemQuantity = items[j]["ItemQuantity"];
-                        var ItemColor = items[j]["ItemColor"];
-                        var ItemSize = items[j]["ItemSize"];
+                        var orderItemID = escapeHtml(items[j]["orderItemID"]);
+                        var itemID = escapeHtml(items[j]["itemID"]);
+                        var ItemName = escapeHtml(items[j]["ItemName"]);
+                        var ItemPrice = escapeHtml(items[j]["ItemPrice"]);
+                        var ItemDiscount = escapeHtml(items[j]["ItemDiscount"]);
+                        var ItemQuantity = escapeHtml(items[j]["ItemQuantity"]);
+                        var ItemColor = escapeHtml(items[j]["ItemColor"]);
+                        var ItemSize = escapeHtml(items[j]["ItemSize"]);
                         dataElement += '<br><div class="row"><div class="col-md-4"><label>Item Name</label><input disabled type="text" class="form-control ItemName" data-orderid="' + OrderID + '" value="' + ItemName + '" /></div><div class="col-md-4"><label>Quantity</label><input disabled type="text" class="form-control ItemCount" data-orderid="' + OrderID + '" value="' + ItemQuantity + '" /></div><div class="col-md-4"><label>Item Size</label><input disabled type="text" class="form-control ItemSize" data-orderid="' + OrderID + '" value="' + ItemSize + '"/></div></div>';
                         dataElement += '<div class="row"><div class="col-md-4"><label>Item Price</label><input disabled type="text" class="form-control ItemPrice" data-orderid="' + OrderID + '" value="' + ItemPrice + '"/></div><div class="col-md-4"><label>Item Discount</label><input disabled type="text" class="form-control ItemDiscount" data-orderid="' + OrderID + '" value="' + ItemDiscount + '"/></div><div class="col-md-4"><label>Item Color</label><input disabled type="text" class="form-control ItemColor" data-orderid="' + OrderID + '" value="' + ItemColor + '"/></div></div>';
                     }

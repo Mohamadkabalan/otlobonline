@@ -1,9 +1,10 @@
+<?php require_once __DIR__ . '/app.php'; ?>
 <!doctype html>
 <html class="no-js" lang="en">
     <head>
         <meta charset="utf-8">
         <meta http-equiv="x-ua-compatible" content="ie=edge">
-        <title>Portfolio Details || OurStore</title>
+        <title>Portfolio Details || Otlob Online</title>
         <meta name="description" content="">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 

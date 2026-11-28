@@ -1,14 +1,11 @@
 <?php
-include("config.php");
-session_start();
-if($_SESSION['webappusername']=="")
-{
-    header("Location:login.php");
-}
+require_once __DIR__ . '/auth.php';
+require_admin_page();
 ?>
+<?= csrf_script() ?>
 <header class="main-header">
     <!-- Logo -->
-    <a href="index2.php" class="logo">
+    <a href="Categories.php" class="logo">
         <!-- mini logo for sidebar mini 50x50 pixels -->
         <span class="logo-mini"><b>O</b>tlob Online</span>
         <!-- logo for regular state and mobile devices -->
@@ -224,7 +221,7 @@ if($_SESSION['webappusername']=="")
                 <li class="dropdown user user-menu">
                     <a href="#" class="dropdown-toggle" data-toggle="dropdown">
                         <img src="dist/img/user2-160x160.jpg" class="user-image" alt="User Image">
-                        <span class="hidden-xs"><?php echo $_SESSION['webappusername']; ?></span>
+                        <span class="hidden-xs"><?= e($_SESSION['webappusername'] ?? '') ?></span>
                     </a>
                     <ul class="dropdown-menu">
                         <!-- User image -->
@@ -232,8 +229,8 @@ if($_SESSION['webappusername']=="")
                             <img src="dist/img/user2-160x160.jpg" class="img-circle" alt="User Image">
 
                             <p>
-                                mkabalane - Web Developer
-                                <small>Member since Nov. 2012</small>
+                                <?= e($_SESSION['webappusername'] ?? '') ?>
+                                <small>Administrator</small>
                             </p>
                         </li>
                         <!-- Menu Body -->

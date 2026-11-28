@@ -1,5 +1,23 @@
 # Local configuration and secrets
 .env
+.env.*
+!.env.example
+
+# Dependencies (restore with `composer install` and `npx bower install`)
+/vendor/
+node_modules/
+beta/admin/bower_components/
+
+# IDE and OS files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Test and tool caches
+.phpunit.cache/
+.phpunit.result.cache
 
 # Logs and dumps
 error_log

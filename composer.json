@@ -1,0 +1,29 @@
+{
+    "name": "otlob/otlob-online",
+    "description": "Otlob Online store: plain PHP and MySQL storefront with an AdminLTE admin panel.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "ext-mbstring": "*",
+        "ext-mysqli": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit",
+        "lint": "find beta scripts tests -name '*.php' -not -path '*/bower_components/*' -print0 | xargs -0 -n1 php -l"
+    }
+}

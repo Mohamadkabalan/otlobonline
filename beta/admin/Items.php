@@ -1,17 +1,10 @@
 <?php
-include("config.php");
-session_start();
-if($_SESSION['webappusername']=="")
-{
-header("Location:login.php");
-}
-if (isset($_GET['cat']) & isset($_GET['cat'])) {
-$catID=mysqli_escape_string($con,trim($_GET['cat']));
-$subCatID=mysqli_escape_string($con,trim($_GET['sub']));
-
-}/*else{
-header("Location:login.php");
-}*/
+require_once __DIR__ . '/auth.php';
+require_admin_page();
+$catID = input_int($_GET, 'cat', 1) ?? 0;
+$subCatID = input_int($_GET, 'sub', 1) ?? 0;
+$categories = db_all('SELECT id, name FROM categories ORDER BY name ASC');
+$subcategories = db_all('SELECT id, name FROM subcategories WHERE category_ID = ? ORDER BY name ASC', [$catID]);
 ?>
 <!DOCTYPE html>
 <html>
@@ -115,8 +108,8 @@ header("Location:login.php");
 </style>
 </head>
 <body class="hold-transition skin-blue sidebar-mini">
-<input type="hidden" value="<?php echo $catID; ?>" id="CategoryID"/>
-<input type="hidden" value="<?php echo $subCatID; ?>" id="SubCategoryID"/>
+<input type="hidden" value="<?= $catID ?>" id="CategoryID"/>
+<input type="hidden" value="<?= $subCatID ?>" id="SubCategoryID"/>
 <div class="wrapper">
 
   <?php include("header.php"); ?>
@@ -150,16 +143,9 @@ header("Location:login.php");
 
                     <select class="form-control categorydropDown"  id="categorydropDown" >
                         <option value="0" <?php if($catID ==0){ echo 'selected'; } ?> >select</option>
-                        <?php
-                        $result = $con->query("SELECT * FROM categories order by  name asc");
-                        while($row = $result->fetch_array()){
-                            list($categoryID,$categoryName)=$row;
-                            ?>
-                            <option <?php if($catID==$categoryID){ echo 'selected'; } ?>  value="<?=$categoryID;?>" ><?=$categoryName;?></option>
-                            <?php
-                        }
-
-                        ?>
+                        <?php foreach ($categories as $category) { ?>
+                            <option <?php if ($catID === (int) $category['id']) { echo 'selected'; } ?> value="<?= (int) $category['id'] ?>"><?= e($category['name']) ?></option>
+                        <?php } ?>
                     </select>
 
                 </div>
@@ -168,16 +154,9 @@ header("Location:login.php");
                 <div class="col-sm-2 form-group">
                     <select class="form-control subcategorydropDown" id="subcategorydropDown"  >
                         <option value="0" <?php if($subCatID==0){ echo 'selected'; } ?> >select</option>
-                        <?php
-                        $result = $con->query("SELECT * FROM  subcategories where category_ID='$catID' order by  name asc");
-                        while($row = $result->fetch_array()){
-                            list($subcategoryID,$subategoryName)=$row;
-                            ?>
-                            <option <?php if($subCatID==$subcategoryID){ echo 'selected'; } ?>  value="<?=$subcategoryID;?>" ><?=$subategoryName;?></option>
-                            <?php
-                        }
-
-                        ?>
+                        <?php foreach ($subcategories as $subcategory) { ?>
+                            <option <?php if ($subCatID === (int) $subcategory['id']) { echo 'selected'; } ?> value="<?= (int) $subcategory['id'] ?>"><?= e($subcategory['name']) ?></option>
+                        <?php } ?>
                     </select>
 
                 </div>
@@ -262,13 +241,9 @@ header("Location:login.php");
                     <br>
                     <select style="height: 100px;" class="form-control colorSelectLast" multiple>
                         <option value="0">Select</option>
-                        <?php
-                        $result = $con->query("SELECT * FROM colors order by color asc");
-                        while($row = $result->fetch_array()){
-                            list($colorID,$color)=$row;
-                            ?>
-                            <option id="liColor<?=$colorID;?>" value="<?=$color;?>"><?=$color;?></option>
-                        <?php  } ?>
+                        <?php foreach (db_all('SELECT id, color FROM colors ORDER BY color ASC') as $color) { ?>
+                            <option id="liColor<?= (int) $color['id'] ?>" value="<?= e($color['color']) ?>"><?= e($color['color']) ?></option>
+                        <?php } ?>
                     </select>
                 </div>
                 <div class="col-md-3 form-group">
@@ -276,13 +251,9 @@ header("Location:login.php");
                     <br>
                     <select class="form-control brandSelectLast">
                         <option value="0">Select</option>
-                        <?php
-                        $result = $con->query("SELECT * FROM brands order by brand asc");
-                        while($row = $result->fetch_array()){
-                            list($barndID,$brand)=$row;
-                            ?>
-                            <option value="<?=$barndID;?>"><?=$brand;?></option>
-                        <?php  } ?>
+                        <?php foreach (db_all('SELECT id, brand FROM brands ORDER BY brand ASC') as $brand) { ?>
+                            <option value="<?= (int) $brand['id'] ?>"><?= e($brand['brand']) ?></option>
+                        <?php } ?>
                     </select>
                 </div>
 

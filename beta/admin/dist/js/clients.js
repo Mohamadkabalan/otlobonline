@@ -41,13 +41,13 @@ $(document).ready(function () {
 
                 var values = data.response;
                 for (i = 0; i < values.length; i++) {
-                    var clientID=values[i]["clientID"];
-                    var clientFirstName=values[i]["clientFirstName"];
-                    var clientLastName=values[i]["clientLastName"];
-                    var clientEmail=values[i]["clientEmail"];
-                    var clientPhone=values[i]["clientPhone"];
-                    var clientAddress=values[i]["clientAddress"];
-               //     var clientPassword=values[i]["clientPassword"];
+                    var clientID=escapeHtml(values[i]["clientID"]);
+                    var clientFirstName=escapeHtml(values[i]["clientFirstName"]);
+                    var clientLastName=escapeHtml(values[i]["clientLastName"]);
+                    var clientEmail=escapeHtml(values[i]["clientEmail"]);
+                    var clientPhone=escapeHtml(values[i]["clientPhone"]);
+                    var clientAddress=escapeHtml(values[i]["clientAddress"]);
+               //     var clientPassword=escapeHtml(values[i]["clientPassword"]);
                     $('#dataContent').append('<div class="row">' +
                         '<div class="col-md-2 form-group">' +
                         '<label>Name</label>' +

@@ -1,6 +1,13 @@
 <?php
-
-include("admin/config.php"); ?>
+require_once __DIR__ . '/app.php';
+$con = db();
+$headerCategories = db_all('SELECT id, name, image FROM categories ORDER BY name ASC');
+$headerSubcategories = [];
+foreach (db_all('SELECT id, name, category_ID FROM subcategories ORDER BY name ASC') as $sub) {
+    $headerSubcategories[(int) $sub['category_ID']][] = $sub;
+}
+?>
+<?= csrf_script() ?>
 
 <header>
     <div class="header-top-wrap">
@@ -27,7 +34,7 @@ include("admin/config.php"); ?>
                         </div>-->
                         <!--End-Header-currency-->
                         <!--Start-welcome-message-->
-                        <div class="welcome-mg hidden-xs"><span><?php if(!empty($_SESSION['userName'])){ echo "Welcome ".  $_SESSION['userName']; } ?> </span></div>
+                        <div class="welcome-mg hidden-xs"><span><?php if (!empty($_SESSION['userName'])) { echo 'Welcome ' . e($_SESSION['userName']); } ?> </span></div>
                         <!--End-welcome-message-->
                     </div>
                 </div>
@@ -56,7 +63,7 @@ include("admin/config.php"); ?>
                     <!--Start-logo-area-->
                     <div class="col-lg-3 col-md-3 col-sm-3 col-xs-12">
                         <div class="header-logo">
-                            <a href="index.php"><img src="images/logo/1.png" alt="OurStore"></a>
+                            <a href="index.php"><img src="images/logo/1.png" alt="Otlob Online"></a>
                         </div>
                     </div>
                     <!--End-logo-area-->
@@ -67,21 +74,14 @@ include("admin/config.php"); ?>
                                 <div class="search-cat">
                                     <select id="category" class="category-items" name="category">
                                         <option value="0">All Categories</option>
-                                        <?php
-                                        $result = $con->query("SELECT * FROM `categories` order by name asc");
-                                        $j=1;
-                                        while($row = $result->fetch_array()) {
-                                            $catID = $row['id'];
-                                            $catName = $row['name'];
-                                        ?>
-                                            <option value="<?php echo $catID; ?>"><?php echo $catName ?></option>
-                                            <?php
-                                        }
-                                        ?>
+                                        <?php foreach ($headerCategories as $category) { ?>
+                                            <option value="<?= (int) $category['id'] ?>"><?= e($category['name']) ?></option>
+                                        <?php } ?>
                                     </select>
                                 </div>
+                                <label for="text-search" class="sr-only">Search products</label>
                                 <input type="search" placeholder="Search here..." id="text-search" name="search">
-                                <button id="btn-search-category" type="submit">
+                                <button id="btn-search-category" type="submit" aria-label="Search">
                                     <i class="fa fa-search"></i>
                                 </button>
                             </form>
@@ -104,31 +104,30 @@ include("admin/config.php"); ?>
             <div class="container">
                 <div class="row">
                     <div class="col-lg-12 col-md-12 hidden-sm hidden-xs">
-                        <div class="log-small"><a class="logo" href="index.php"><img alt="OurStore" src="images/logo/s.png"></a></div>
+                        <div class="log-small"><a class="logo" href="index.php"><img alt="Otlob Online" src="images/logo/s.png"></a></div>
                         <div class="mainmenu">
                             <nav>
                                 <ul id="nav">
 <?php
-$result = $con->query("SELECT * FROM categories order by name asc");
-while($row = $result->fetch_array()){
-    list($catID,$catName,$catImage)=$row;
-    $result1 = $con->query("SELECT * FROM subcategories WHERE  category_ID='$catID' order by name asc");
-    $count1=$result1->num_rows;
+foreach ($headerCategories as $category) {
+    $catID = (int) $category['id'];
+    $subcategories = $headerSubcategories[$catID] ?? [];
+    $count1 = count($subcategories);
 ?>
-                                    <li <?php if($count1 > 0){ ?>class="angle-down"<?php } ?> ><a data-catid="<?=$catID;?>" data-subcatid="0" class="handCursor getItems"><?=$catName;?></a>
+                                    <li <?php if($count1 > 0){ ?>class="angle-down"<?php } ?> ><a data-catid="<?= $catID ?>" data-subcatid="0" class="handCursor getItems"><?= e($category['name']) ?></a>
                                         <?php if($count1 > 0){ ?>
                                         <div class="megamenu">
                                             <div class="megamenu-list">
                                                         <span class="mega-single">
                                                 <?php } ?>
-                                                <?php while($row1 = $result1->fetch_array()){  list($subCatID,$subCatName)=$row1; ?>
-                                                    <a class="handCursor getItems" data-catid="<?=$catID;?>" data-subcatid="<?=$subCatID;?>" ><?=$subCatName;?></a>
+                                                <?php foreach ($subcategories as $sub) { ?>
+                                                    <a class="handCursor getItems" data-catid="<?= $catID ?>" data-subcatid="<?= (int) $sub['id'] ?>" ><?= e($sub['name']) ?></a>
                                                 <?php }?>
                                                             <?php if($count1 > 0){ ?>
                                                         </span>
                                                         <span class="mega-single">
                                                                  <a class="handCursor" class="mega-banner">
-                                                                    <img src="admin/<?=$catImage;?>" style="width:150px;height: 150px;" alt="Hi">
+                                                                    <img src="admin/<?= e($category['image']) ?>" style="width:150px;height: 150px;" alt="<?= e($category['name']) ?>">
                                                                 </a>
                                                         </span>
                                                     </div>

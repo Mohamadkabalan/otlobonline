@@ -1,12 +1,9 @@
 <?php
-include("config.php");
-$result = $con->query("SELECT * FROM categories  order by `Name` asc");
-$i=0;
-while($row = $result->fetch_array()) {
-    $response[$i]['CatID']=$row['id'];
-    $response[$i]['CatName']=$row['name'];
-    $response[$i]['CatImage']=$row['image'];
+require_once __DIR__ . '/auth.php';
+require_admin_api();
 
-    $i+=1; }
-echo json_encode(array("response"=>$response));
-?>
+$response = [];
+foreach (db_all('SELECT id, name, image FROM categories ORDER BY name ASC') as $row) {
+    $response[] = ['CatID' => $row['id'], 'CatName' => $row['name'], 'CatImage' => $row['image']];
+}
+json_response(['response' => $response]);

@@ -1,19 +1,31 @@
-<?php session_start();
-if(!empty($_SESSION['userID'])){
-    $clientID=$_SESSION['userID'];
-}else{
-    ?>
-    <script>
-    alert("You have to login before making an order");
-    </script>
-<?php }
+<?php
+require_once __DIR__ . '/app.php';
+
+$productID = input_int($_GET, 'item', 1);
+$product = $productID === null ? null : db_one('SELECT * FROM items WHERE id = ?', [$productID]);
+if ($product === null) {
+    not_found();
+}
+$clientID = current_client_id() ?? 0;
+$itemID = $productID;
+$name = e($product['name']);
+$finalPrice = discounted_price((float) $product['price'], (int) $product['discount'], $product['discountStopDate']);
+$originItemPrice = money($product['price']);
+$newItemPrice = money($finalPrice);
+$discount = $finalPrice < (float) $product['price'] ? (int) $product['discount'] : 0;
+$desc = e($product['text']);
+$OutOfStock = (int) $product['OutOfStock'];
+$category_ID = (int) $product['category_ID'];
+$productImages = db_all('SELECT link FROM itemimages WHERE itemID = ? ORDER BY main DESC, id ASC', [$productID]);
+$productColors = array_column(db_all('SELECT color FROM itemscolor WHERE itemID = ? ORDER BY id', [$productID]), 'color');
+$itemColors = item_colors_map();
 ?>
 <!doctype html>
 <html class="no-js" lang="en">
     <head>
         <meta charset="utf-8">
         <meta http-equiv="x-ua-compatible" content="ie=edge">
-        <title>Single Product || OurStore</title>
+        <title><?= $name ?> || Otlob Online</title>
         <meta name="description" content="">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -51,25 +63,6 @@ if(!empty($_SESSION['userID'])){
         <div class="single-page">
             <!--Start-Header-area-->
             <?php include("header.php"); ?>
-            <?php if(isset($_GET['item'])){
-                $itemID=mysqli_escape_string($con,trim($_GET['item']));
-                $stmt = $con->prepare("SELECT * FROM `items` WHERE `id`='$itemID'");
-                $stmt->bind_param("i",$itemID);
-                $stmt->execute();
-                $result = $stmt->get_result();
-                $count=$result->num_rows;
-                $row = $result->fetch_array();
-                $name=$row['name'];
-                $originItemPrice = $row['price'];
-                $newItemPrice =$row['price'] - ($row['price'] * $row['discount']) / 100 ;
-                $discount=$row['discount'];
-                $desc=$row['text'];
-                $OutOfStock=$row['OutOfStock'];
-                $category_ID=$row['category_ID'];
-                $subCategory_ID=$row['subCategory_ID'];
-                $stmt->close();
-
-            } ?>
             <!--End-Header-area-->
             <!--start-single-heading-banner-->
             <!--<div class="single-banner-top">
@@ -117,28 +110,20 @@ if(!empty($_SESSION['userID'])){
                                         <div class="simpleLens-gallery-container" id="p-view">
                                             <div class="simpleLens-container tab-content">
                                                 <?php
-
-                                                    $stmt2 = $con->prepare("SELECT * FROM `itemimages` WHERE `itemID`='$itemID' order by `main` desc");
-                                                    $stmt2->bind_param("i",$itemID);
-                                                    $stmt2->execute();
-                                                    $result2 = $stmt2->get_result();
-                                                    $count2=$result2->num_rows;
                                                     $i=0;
-                                                $imageArray = array();
-                                                    while($row2 = $result2->fetch_array()){
-                                                        $imageArray[]=$row2;
-                                                        $itemImage=$row2['link'];
+                                                    $imageArray = $productImages;
+                                                    foreach ($productImages as $productImage) {
+                                                        $itemImage = e($productImage['link']);
                                                         ?>
                                                         <div class="tab-pane <?php if($i==0){ echo "active"; } ?>" id="p-view-<?=$i;?>">
                                                             <div class="simpleLens-big-image-container">
                                                               <!--  <a class="simpleLens-lens-image" data-lens-image="admin/<?/*=$itemImage;*/?>">-->
-                                                                    <img src="admin/<?=$itemImage;?>" class="simpleLens-big-image" alt="product">
+                                                                    <img src="admin/<?=$itemImage;?>" class="simpleLens-big-image" alt="<?= $name ?>">
                                                                 <!--</a>-->
                                                             </div>
                                                         </div>
 
                                                         <?php $i+=1;  }
-                                                    $stmt2->close();
                                                     ?>
                                             </div>
                                             <!-- Simple Lence Thumbnail -->
@@ -148,9 +133,9 @@ if(!empty($_SESSION['userID'])){
                                                         <?php
                                                         $i=0;
                                                         foreach($imageArray as $array) {
-                                                        $itemImage=$array['link'];
+                                                        $itemImage=e($array['link']);
                                                         ?>
-                                                        <li style="padding-top: 3px;" class="<?php if($i==0){ echo "active";}elseif($i==1){ echo "last-li"; }else{echo "hidden-md hidden-xs hidden-sm";} ?>"><a href="#p-view-<?=$i;?>" role="tab" data-toggle="tab"><img src="admin/<?=$itemImage;?>" style="width:100px;height: 100px" alt="productd"></a></li>
+                                                        <li style="padding-top: 3px;" class="<?php if($i==0){ echo "active";}elseif($i==1){ echo "last-li"; }else{echo "hidden-md hidden-xs hidden-sm";} ?>"><a href="#p-view-<?=$i;?>" role="tab" data-toggle="tab"><img src="admin/<?=$itemImage;?>" style="width:100px;height: 100px" alt="<?= $name ?>"></a></li>
                                                         <?php $i+=1; } ?>
                                                     </ul>
 
@@ -216,16 +201,10 @@ if(!empty($_SESSION['userID'])){
                                                 <span class="color-cho">Color</span>
                                                 <ul class="skill-ulli">
                                                     <?php
-
-                                                    $stmt1 = $con->prepare("select * from itemscolor WHERE `itemID`='$itemID'");
-                                                    $stmt1->bind_param("i",$itemID);
-                                                    $stmt1->execute();
-                                                    $result1 = $stmt1->get_result();
-                                                    $count1=$result1->num_rows;
                                                     $i=0;
                                                     $color1='';
-                                                    while($row1 = $result1->fetch_array()){
-                                                   $color=$row1['color'];
+                                                    foreach ($productColors as $rawColor) {
+                                                   $color = e($rawColor);
                                                         if($i==0){
                                                             $color1=$color;
                                                      }
@@ -235,7 +214,6 @@ if(!empty($_SESSION['userID'])){
                                                         </li>
 
                                                    <?php $i+=1;  }
-                                                    $stmt1->close();
                                                     ?>
                                                 </ul>
                                             </div>
@@ -244,8 +222,8 @@ if(!empty($_SESSION['userID'])){
                                         <div class="">
                                             <div class="quick-add-to-cart">
                                                 <form id="formAddToOrder"  method="post" class="cart">
-                                                    <input type="hidden" id="itemID" value="<?=$itemID;?>" required/>
-                                                    <input type="hidden" id="clientID" value="<?=$clientID;?>" required/>
+                                                    <input type="hidden" id="itemID" value="<?= (int) $productID ?>" required/>
+                                                    <input type="hidden" id="clientID" value="<?= (int) $clientID ?>" required/>
                                                     <input type="hidden" id="itemColor" value="<?=$color1;?>"  required/>
                                                     <div class="qty-button">
                                                         <input type="number" required class="number_input form-control"  min="1" max="99" maxlength="2" id="itemQuantity">
@@ -309,26 +287,20 @@ if(!empty($_SESSION['userID'])){
                         <div class="featured-carousel indicator">
                             <!-- Start-single-product -->
 
-                            <?php      $result1 = $con->query("SELECT items.id,items.name,items.price,items.discount,items.text,itemimages.link FROM `items` inner join `itemimages` on items.id = itemimages.itemID
- where category_ID='$category_ID' and main=1 order by name asc");
+                            <?php      $result1 = db_query("SELECT items.id, items.name, items.price, items.discount, items.text, items.discountStopDate, itemimages.link FROM `items` inner join `itemimages` on items.id = itemimages.itemID
+ where category_ID = ? and items.id <> ? and main=1 order by name asc", [$category_ID, $productID]);
 
                             while($row1 = $result1->fetch_array()){
-                                $itemID=$row1['id'];
-                                $itemName=$row1['name'];
-                                $originItemPrice = $row1['price'];
-                                $NewItemPrice =$row1['price']- ($row1['price'] * $row1['discount']) / 100 ;
-
-                                $itemDiscount=$row1['discount'];
-                                $itemDesc=$row1['text'];
-                                $itemImage=$row1['link'];
-                                $query2="Select * from itemscolor where itemID=".$itemID;
-                                $result2 = $con->query($query2);
-                                $colors="";
-                                $itemsArray=array();
-                                while($row2 = $result2->fetch_array()) {
-                                    array_push($itemsArray,$row2['color']);
-                                }
-                                $colors=implode(",",$itemsArray);
+                                $card = product_card($row1, $itemColors);
+                                $itemID = $card['itemID'];
+                                $itemName = $card['itemName'];
+                                $originItemPrice = $card['originItemPrice'];
+                                $NewItemPrice = $card['NewItemPrice'];
+                                $itemDiscount = $card['itemDiscount'];
+                                $itemDesc = $card['itemDesc'];
+                                $itemImage = $card['itemImage'];
+                                $discountStopDate = $card['discountStopDate'];
+                                $colors = $card['colors'];
 
                                 ?>
                                 <!-- Start-single-product -->
@@ -339,7 +311,7 @@ if(!empty($_SESSION['userID'])){
                                            <div class="new">new</div>-->
                                         <!--<div class="sale-border"></div>-->
                                         <div class="product-img-wrap">
-                                            <a class="product-img" href="single-product.php?item=<?=$itemID;?>"> <img src="admin/<?php echo $itemImage; ?>" alt="product-image" /></a>
+                                            <a class="product-img" href="single-product.php?item=<?=$itemID;?>"> <img src="admin/<?php echo $itemImage; ?>" alt="<?= $itemName ?>" /></a>
                                             <div class="add-to-link">
                                                 <!--  <a href="#">
                                                       <div><i class="fa fa-heart"></i><span>Add to Wishlist</span></div>
@@ -487,8 +459,7 @@ if(!empty($_SESSION['userID'])){
         <script src="js/wow.min.js"></script>
 		<!-- plugins js -->
         <script src="js/plugins.js"></script>
-        <script type="text/javascript" src="http://platform-api.sharethis.com/js/sharethis.js#property=59cb402cfdc69400125961d2&product=inline-share-buttons"></script>
-		<!-- main js -->
+        		<!-- main js -->
         <script src="js/main.js"></script>
 
     <script>
@@ -537,6 +508,10 @@ if(clientID > 0){
                         itemID: ItemID
                     },
 
+                    error: function (xhr) {
+                        var message = xhr.responseJSON && xhr.responseJSON.response && xhr.responseJSON.response.error;
+                        alert(message || "The item could not be added to your order.");
+                    },
                     success: function (data) {
 
                         var value = data.response["status"];
@@ -544,7 +519,7 @@ if(clientID > 0){
                             alert("Item Added To Order , We will contact you soon");
                             $('.modal').modal('toggle');
                         }else{
-                            alert("item not added to  order");
+                            alert(data.response.error || "The item could not be added to your order.");
                         }
                     }
                 });

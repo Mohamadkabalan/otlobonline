@@ -1,34 +1,51 @@
 <?php
-include("config.php");
+require_once __DIR__ . '/auth.php';
+require_admin_api();
 
-$query1="select orders.ID,orders.OrderDate,orders.status,orders.totalPrice,clients.first_name,clients.last_name
-from orders 
-  inner join clients on orders.ClientID=clients.id
-where orders.status='Pending' or orders.status='Processing'
-order by orders.OrderDate desc";
-$result1 = $con->query($query1);
-$i=0;
-while($row1 = $result1->fetch_array()) {
-    $response[$i]['OrderID']=$row1['ID'];
-    $response[$i]['OrderDate']=$row1['OrderDate'];
-    $response[$i]['status']=$row1['status'];
-    $response[$i]['totalPrice']=$row1['totalPrice'];
-    $response[$i]['clientFirstName']=$row1['first_name'];
-    $response[$i]['clientLastName']=$row1['last_name'];
-    $query2="select order_item.orderItemID,order_item.item_ID,items.name,items.price,items.discount,order_item.quantity,
-order_item.color,order_item.size
-from order_item 
-  inner join items on order_item.item_ID=items.id
-where order_item.order_ID=".$row1['ID'];
-    $result2 = $con->query($query2);
-    $j=0;
-    $itemsArray=array();
-    while($row2 = $result2->fetch_array()) {
- $itemArray=array('orderItemID' => $row2['orderItemID'],'itemID' =>$row2['item_ID'],'ItemName'=>$row2['name'],'ItemPrice'=>$row2['price'],'ItemDiscount'=>$row2['discount'],'ItemQuantity'=>$row2['quantity'],'ItemColor'=>$row2['color'],'ItemSize'=>$row2['size']);
-        array_push($itemsArray,$itemArray);
-        $j+=1; }
-    $response[$i]['items']=$itemsArray;
+$orders = db_all(
+    "SELECT orders.ID, orders.OrderDate, orders.status, orders.totalPrice, clients.first_name, clients.last_name
+     FROM orders
+     INNER JOIN clients ON orders.ClientID = clients.id
+     WHERE orders.status IN ('Pending', 'Processing')
+     ORDER BY orders.OrderDate DESC"
+);
 
-    $i+=1; }
-echo json_encode(array("response"=>$response));
-?>
+$itemsByOrder = [];
+$ids = array_column($orders, 'ID');
+if ($ids) {
+    $in = implode(',', array_fill(0, count($ids), '?'));
+    $rows = db_all(
+        "SELECT order_item.order_ID, order_item.orderItemID, order_item.item_ID, items.name, items.price, items.discount,
+                order_item.quantity, order_item.color, order_item.size
+         FROM order_item
+         INNER JOIN items ON order_item.item_ID = items.id
+         WHERE order_item.order_ID IN ($in)",
+        $ids
+    );
+    foreach ($rows as $row) {
+        $itemsByOrder[$row['order_ID']][] = [
+            'orderItemID' => $row['orderItemID'],
+            'itemID' => $row['item_ID'],
+            'ItemName' => $row['name'],
+            'ItemPrice' => $row['price'],
+            'ItemDiscount' => $row['discount'],
+            'ItemQuantity' => $row['quantity'],
+            'ItemColor' => $row['color'],
+            'ItemSize' => $row['size'],
+        ];
+    }
+}
+
+$response = [];
+foreach ($orders as $row) {
+    $response[] = [
+        'OrderID' => $row['ID'],
+        'OrderDate' => $row['OrderDate'],
+        'status' => $row['status'],
+        'totalPrice' => $row['totalPrice'],
+        'clientFirstName' => $row['first_name'],
+        'clientLastName' => $row['last_name'],
+        'items' => $itemsByOrder[$row['ID']] ?? [],
+    ];
+}
+json_response(['response' => $response]);

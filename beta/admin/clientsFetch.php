@@ -1,16 +1,16 @@
 <?php
-include("config.php");
+require_once __DIR__ . '/auth.php';
+require_admin_api();
 
-$result = $con->query("SELECT * FROM clients order by `id` desc");
-$i=0;
-while($row = $result->fetch_array()) {
-    $response[$i]['clientID']=$row['id'];
-    $response[$i]['clientFirstName']=$row['first_name'];
-    $response[$i]['clientLastName']=$row['last_name'];
-    $response[$i]['clientEmail']=$row['email'];
-    $response[$i]['clientPhone']=$row['phone'];
-    $response[$i]['clientAddress']=$row['address'];
-  //  $response[$i]['clientPassword']=$row['password'];
-    $i+=1; }
-echo json_encode(array("response"=>$response));
-?>
+$response = [];
+foreach (db_all('SELECT id, first_name, last_name, email, phone, address FROM clients ORDER BY id DESC') as $row) {
+    $response[] = [
+        'clientID' => $row['id'],
+        'clientFirstName' => $row['first_name'],
+        'clientLastName' => $row['last_name'],
+        'clientEmail' => $row['email'],
+        'clientPhone' => $row['phone'],
+        'clientAddress' => $row['address'],
+    ];
+}
+json_response(['response' => $response]);

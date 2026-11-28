@@ -1,13 +1,6 @@
 <?php
+// Kept for existing includes: loads the shared bootstrap and exposes the
+// database connection as $con.
+require_once __DIR__ . '/../app.php';
 
-require_once __DIR__ . '/../env.php';
-
-$con = mysqli_connect(
-    env_value('DB_HOST', 'localhost'),
-    env_value('DB_USERNAME'),
-    env_value('DB_PASSWORD'),
-    env_value('DB_DATABASE', 'otlobOnline')
-);
-if (!$con) {
-    die("Connection failed: " . mysqli_connect_error());
-}
+$con = db();
